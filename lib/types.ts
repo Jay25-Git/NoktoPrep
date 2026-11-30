@@ -3,6 +3,15 @@ export type Profile = {
   name: string
   color: string
   avatar_url?: string | null
+  github_username?: string | null
+  leetcode_username?: string | null
+  codeforces_handle?: string | null
+  codechef_handle?: string | null
+  tz?: string
+  evening_checkin?: boolean
+  evening_time?: string
+  calendar_token?: string
+  google_ics_url?: string | null
   created_at: string
 }
 
@@ -21,6 +30,8 @@ export type Item = {
   color: number
   note: string
   checklist: ChecklistEntry[]
+  /** minutes before start to notify; 0 = at start; null = off */
+  remind_minutes?: number | null
   created_at: string
 }
 
@@ -53,4 +64,78 @@ export type Board = {
   items: Item[]
   completions: Completion[]
   goals: Goal[]
+}
+
+/** Daily activity counts keyed by YYYY-MM-DD */
+export type DayCounts = Record<string, number>
+
+export type GitHubStats = {
+  username: string
+  total: number
+  today: number
+  thisWeek: number
+  streak: number
+  bestStreak: number
+  days: DayCounts
+  publicRepos?: number
+  followers?: number
+  repos: { name: string; url: string; description: string | null; language: string | null; stars: number; pushedAt: string }[]
+}
+
+export type LeetCodeStats = {
+  username: string
+  ranking: number | null
+  solved: { all: number; easy: number; medium: number; hard: number }
+  totals: { all: number; easy: number; medium: number; hard: number }
+  streak: number
+  activeDays: number
+  today: number
+  days: DayCounts
+  recent: { title: string; slug: string; at: string }[]
+}
+
+export type CodeforcesStats = {
+  handle: string
+  rating: number | null
+  maxRating: number | null
+  rank: string | null
+  maxRank: string | null
+  contests: number
+  solved: number
+  today: number
+  days: DayCounts
+  history: { contest: string; rating: number; at: string }[]
+}
+
+export type CodeChefStats = {
+  handle: string
+  rating: number | null
+  stars: number | null
+  highest: number | null
+  globalRank: number | null
+  countryRank: number | null
+  solved: number | null
+  contests: number
+  today: number
+  days: DayCounts
+  history: { contest: string; rating: number; at: string }[]
+}
+
+export type PlatformResult<T> = { ok: true; data: T } | { ok: false; error: string } | null
+
+export type CodingStats = {
+  github: PlatformResult<GitHubStats>
+  leetcode: PlatformResult<LeetCodeStats>
+  codeforces: PlatformResult<CodeforcesStats>
+  codechef: PlatformResult<CodeChefStats>
+  fetchedAt: string
+}
+
+export type CalendarEvent = {
+  id: string
+  title: string
+  day: string
+  start: string | null
+  end: string | null
+  allDay: boolean
 }

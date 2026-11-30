@@ -18,6 +18,10 @@ A daily planner for friends. Every daily thing is a colour tile with its time an
 - **Goals**: either a **task list** (e.g. GSoC 2027 → pick org, first PR, proposal, each with an optional due date) or a **number** target (e.g. Merge 8 PRs) with +/−; deadline countdown and a Reached list
 - **Stats**: each person's last 7 days, weekly %, and best current streaks
 - **Copy to friend**: copy any tile to the other person's plan
+- **Coding**: link GitHub, LeetCode, Codeforces and CodeChef usernames (public stats, no passwords) to see contribution graphs, solved counts by difficulty, streaks, Codeforces rating history and a combined coding heatmap. Optional `GITHUB_TOKEN` env var raises GitHub limits.
+- **Install as an app**: add NoktoPrep to your phone/laptop home screen (Install app button; on iPhone: Share → Add to Home Screen)
+- **Reminders**: push notifications before each timed tile (per-tile: off, at start, 5/10/30 min) and an optional evening check-in
+- **Google Calendar**: a private subscribe link puts your tiles in Google Calendar; paste Google’s secret iCal address to see your events in Today and Day view
 - **Profile**: upload a profile photo (auto square-cropped), change your name and colour
 - Ticks are stored per day, so daily things reset every morning
 - No public sign-up: only accounts you create can log in
@@ -42,7 +46,7 @@ supabase/migrations/    updates for existing projects
 ## Setup
 
 ### Updating an existing project
-Already ran an older `schema.sql`? Run the files in `supabase/migrations` in order (002, 003 optional, 004, 005, 006) in the SQL Editor.
+Already ran an older `schema.sql`? Run the files in `supabase/migrations` in order (002, 003 optional, 004 to 010) in the SQL Editor.
 
 ### 1. Supabase
 1. Create a free project at [supabase.com](https://supabase.com).
@@ -80,3 +84,22 @@ Open http://localhost:3000 and sign in.
 
 ## Adding more people later
 Create another user in Supabase (step 1.4), then set their name (step 1.5). They show up as a new column automatically.
+
+## Notifications, home-screen app and calendar: one-time setup
+
+1. Run `supabase/migrations/010_notifications_calendar.sql` in the Supabase SQL Editor.
+2. Generate push keys (once): `npx web-push generate-vapid-keys`
+3. Add these environment variables to `.env.local` **and** to Netlify (Site configuration → Environment variables):
+
+| Variable | Where it comes from | Secret? |
+|---|---|---|
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | "Public Key" from step 2 | no |
+| `VAPID_PRIVATE_KEY` | "Private Key" from step 2 | **yes** |
+| `VAPID_SUBJECT` | `mailto:` + your email | no |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API Keys → secret key | **yes** |
+| `CRON_SECRET` | any long random string | **yes** |
+
+4. Redeploy. Netlify runs `netlify/functions/reminders-cron.mts` every 5 minutes, which calls `/api/cron/reminders`.
+5. In the app: Edit profile → Notifications → **Turn on for this device** → **Send a test**.
+
+Reminders are sent by the deployed site (the cron doesn’t run on localhost), but **Send a test** works locally too.

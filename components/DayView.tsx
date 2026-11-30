@@ -1,4 +1,4 @@
-import type { Item, Profile } from '@/lib/types'
+import type { CalendarEvent, Item, Profile } from '@/lib/types'
 import { COLORS, addDays, clock, toMin } from '@/lib/time'
 import Avatar from './Avatar'
 
@@ -11,14 +11,23 @@ type Props = {
   onPickDay: (day: string) => void
   onOpen: (item: Item) => void
   nowMin?: number
+  events?: CalendarEvent[]
+  eventsOwner?: string
 }
 
 const PX_PER_MIN = 1
 
-export default function DayView({ day, today, items, people, isDone, onPickDay, onOpen, nowMin }: Props) {
+export default function DayView({ day, today, items, people, isDone, onPickDay, onOpen, nowMin, events = [], eventsOwner }: Props) {
   const timed = items.filter((i) => i.start_time && i.end_time)
+  const dayEvents = events.filter((e) => e.day === day)
+  const timedEvents = dayEvents.filter((e) => !e.allDay && e.start)
+  const allDay = dayEvents.filter((e) => e.allDay)
   let lo = 6 * 60
   let hi = 23 * 60
+  for (const e of timedEvents) {
+    lo = Math.min(lo, Math.floor(toMin(e.start)! / 60) * 60)
+    hi = Math.max(hi, Math.ceil((toMin(e.end) ?? toMin(e.start)! + 30) / 60) * 60)
+  }
   for (const i of timed) {
     lo = Math.min(lo, Math.floor(toMin(i.start_time)! / 60) * 60)
     hi = Math.max(hi, Math.ceil(toMin(i.end_time)! / 60) * 60)
@@ -43,6 +52,11 @@ export default function DayView({ day, today, items, people, isDone, onPickDay, 
           )
         })}
       </div>
+      {allDay.length > 0 && (
+        <div className="gcal-allday">
+          {allDay.map((e) => <span key={e.id} className="gcal-chip" title="From Google Calendar">{e.title}</span>)}
+        </div>
+      )}
       <div className="cal" style={{ gridTemplateColumns: columns }}>
         <span className="colh" />
         {people.map((p) => (
@@ -65,6 +79,18 @@ export default function DayView({ day, today, items, people, isDone, onPickDay, 
         )}
         {people.map((p, k) => (
           <div className="col" key={p.id} style={{ gridColumn: k + 2, height }}>
+            {p.id === eventsOwner &&
+              timedEvents.map((e) => {
+                const a = toMin(e.start)!
+                const b = toMin(e.end) ?? a + 30
+                const h = Math.max((b - a) * PX_PER_MIN - 3, 22)
+                return (
+                  <div key={e.id} className="gcal-block" style={{ top: y(a) + 1, height: h }} title="From Google Calendar (read-only)">
+                    <b>{e.title}</b>
+                    {h > 36 && <span>{clock(a)} – {clock(b)} · Google</span>}
+                  </div>
+                )
+              })}
             {timed
               .filter((i) => i.owner === p.id)
               .map((i) => {

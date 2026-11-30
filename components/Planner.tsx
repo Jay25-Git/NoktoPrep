@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { loadBoard } from '@/lib/board'
-import type { Board, Goal, Item, Profile } from '@/lib/types'
-import { PARTS, addDays, dayLabel, iso, partOf, toMin } from '@/lib/time'
+import type { Board, CalendarEvent, CodingStats, Goal, Item, Profile } from '@/lib/types'
+import { PARTS, addDays, clock, dayLabel, iso, partOf, toMin } from '@/lib/time'
 import { goalStats, isTaskGoal, nextTask } from '@/lib/goals'
 import { ALL_DAYS, buildDoneSet, doneKey, isNow, scheduled, streak } from '@/lib/schedule'
 import Avatar from './Avatar'
+import Coding from './Coding'
 import Dashboard from './Dashboard'
 import DayView from './DayView'
 import Detail from './Detail'
@@ -15,13 +16,15 @@ import Goals, { type NewGoal } from './Goals'
 import { icons } from './Icons'
 import ProfileSettings from './ProfileSettings'
 import ThemeToggle from './ThemeToggle'
+import PwaSetup from './PwaSetup'
 import Progress from './Progress'
 import Stats from './Stats'
 import Tile from './Tile'
 
-type View = 'dash' | 'today' | 'tomorrow' | 'week' | 'day' | 'goals' | 'stats'
+type View = 'dash' | 'coding' | 'today' | 'tomorrow' | 'week' | 'day' | 'goals' | 'stats'
 const TITLES: Record<View, string> = {
   dash: 'Dashboard',
+  coding: 'Coding',
   today: 'Today',
   tomorrow: 'Tomorrow',
   week: 'Next 7 days',
@@ -30,6 +33,10 @@ const TITLES: Record<View, string> = {
   stats: 'Stats',
 }
 
+const hmLabel = (t: string | null) => {
+  const m = toMin(t)
+  return m == null ? '' : clock(m)
+}
 const byTime = (a: Item, b: Item) => (toMin(a.start_time) ?? 9999) - (toMin(b.start_time) ?? 9999)
 type DbError = { message: string } | null
 
@@ -44,9 +51,16 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
   const [editingProfile, setEditingProfile] = useState(false)
+  const [coding, setCoding] = useState<CodingStats | null>(null)
+  const [codingLoading, setCodingLoading] = useState(false)
+  const [codingError, setCodingError] = useState('')
+  const [gEvents, setGEvents] = useState<CalendarEvent[]>([])
+  const [gError, setGError] = useState('')
 
   // The clock comes from the viewer's device; it ticks every minute so "Now" and the day roll over.
   useEffect(() => {
+    const v = new URLSearchParams(window.location.search).get('view')
+    if (v && v in TITLES) setView(v as View)
     const d = new Date()
     setNow(d)
     setCalDay(iso(d))
@@ -63,6 +77,68 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
       setError('Couldn’t load the latest changes. Check your connection.')
     }
   }, [supabase])
+
+  const meProfile = board.profiles.find((p) => p.id === userId)
+  const codingKey = [meProfile?.github_username, meProfile?.leetcode_username, meProfile?.codeforces_handle, meProfile?.codechef_handle].join('|')
+  const hasCoding = codingKey.replace(/\|/g, '') !== ''
+  const loadCoding = useCallback(async () => {
+    const t = iso(new Date())
+    setCodingLoading(true)
+    setCodingError('')
+    try {
+      const res = await fetch(`/api/coding?today=${t}&tzo=${new Date().getTimezoneOffset()}`, { cache: 'no-store' })
+      if (!res.ok) throw new Error(String(res.status))
+      setCoding(await res.json())
+    } catch {
+      setCodingError('Couldn’t load your coding stats. Check your connection and try Refresh.')
+    } finally {
+      setCodingLoading(false)
+    }
+  }, [])
+  // Load once usernames exist and you open the Dashboard or Coding page; reload when usernames change.
+  const loadedFor = useRef('')
+  useEffect(() => {
+    if (!hasCoding || (view !== 'dash' && view !== 'coding')) return
+    if (loadedFor.current === codingKey) return
+    loadedFor.current = codingKey
+    loadCoding()
+  }, [view, codingKey, hasCoding, loadCoding])
+
+  // Keep your timezone up to date so reminders arrive at your local time.
+  useEffect(() => {
+    if (!meProfile) return
+    let tz = ''
+    try {
+      tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+    } catch {}
+    if (tz && meProfile.tz !== undefined && meProfile.tz !== tz && /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}$/.test(tz)) {
+      supabase.from('profiles').update({ tz }).eq('id', userId).then(() => {})
+    }
+  }, [meProfile, supabase, userId])
+
+  // Google Calendar events (read-only) for yesterday through the next week.
+  const icsUrl = meProfile?.google_ics_url ?? ''
+  useEffect(() => {
+    if (!icsUrl || !['dash', 'today', 'tomorrow', 'day'].includes(view)) return
+    const t = iso(new Date())
+    const from = addDays(t, -1)
+    const to = addDays(t, 8)
+    let gone = false
+    fetch(`/api/calendar/events?from=${from}&to=${to}`, { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j) => {
+        if (gone) return
+        if (j.error) setGError(j.error)
+        else {
+          setGError('')
+          setGEvents(j.events ?? [])
+        }
+      })
+      .catch(() => !gone && setGError('Couldn’t load Google Calendar.'))
+    return () => {
+      gone = true
+    }
+  }, [icsUrl, view])
 
   // Live sync: any change by either of you reloads the board.
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -194,10 +270,11 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
   }
 
   // ---- profile ----
-  const saveProfile = (patch: Partial<Pick<Profile, 'name' | 'color' | 'avatar_url'>>) => {
+  const saveProfile = (patch: Partial<Omit<Profile, 'id' | 'created_at'>>) => {
     setBoard((b) => ({ ...b, profiles: b.profiles.map((p) => (p.id === userId ? { ...p, ...patch } : p)) }))
-    // The photo is already saved by the profile dialog; only name/colour need writing here.
-    if ('name' in patch || 'color' in patch) run(supabase.from('profiles').update(patch).eq('id', userId))
+    // The photo is already saved by the profile dialog; everything else is written here.
+    const { avatar_url: _photo, ...rest } = patch
+    if (Object.keys(rest).length) run(supabase.from('profiles').update(rest).eq('id', userId))
   }
 
   if (!today) return <div className="loading">Loading your day…</div>
@@ -205,7 +282,7 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
   const people = who === 'all' ? board.profiles : board.profiles.filter((p) => p.id === who)
   const me = profileOf(userId)
   const selected = sel ? board.items.find((i) => i.id === sel.id) : undefined
-  const showDetail = !!selected && view !== 'goals' && view !== 'stats'
+  const showDetail = !!selected && view !== 'goals' && view !== 'stats' && view !== 'coding'
 
   const tile = (i: Item, d: string) => (
     <Tile
@@ -227,10 +304,28 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
       return { profile: p, total: plan.length, done: plan.filter((i) => isDone(i, d)).length }
     })
 
+  const eventsFor = (d: string) => {
+    const evs = gEvents.filter((e) => e.day === d)
+    if (!evs.length) return null
+    return (
+      <section>
+        <h2>From Google Calendar <small>{evs.length}</small></h2>
+        <ul className="gcal-list">
+          {evs.map((e) => (
+            <li key={e.id}>
+              <span className="gcal-time">{e.allDay ? 'All day' : `${hmLabel(e.start)}${e.end ? ` – ${hmLabel(e.end)}` : ''}`}</span>
+              <span>{e.title}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
   const boardFor = (d: string) => {
     const its = dayItems(d)
-    if (!its.length) return <p className="empty">Nothing planned. Add something above.</p>
-    return PARTS.map((part, k) => {
+    if (!its.length) return <>{eventsFor(d)}<p className="empty">Nothing planned. Add something above.</p></>
+    return <>{eventsFor(d)}{PARTS.map((part, k) => {
       const group = its.filter((i) => partOf(i.start_time) === k)
       if (!group.length) return null
       return (
@@ -239,7 +334,7 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
           <div className="tiles">{group.map((i) => tile(i, d))}</div>
         </section>
       )
-    })
+    })}</>
   }
 
   const weekBoard = () => {
@@ -284,7 +379,7 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
       aria-current={view === v}
       onClick={() => {
         setView(v)
-        if (v === 'goals' || v === 'stats') setSel(null)
+        if (v === 'goals' || v === 'stats' || v === 'coding') setSel(null)
       }}
     >
       {icons[v]}
@@ -301,6 +396,7 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
         <nav className="side">
           <div className="brand">NoktoPrep<span className="dot" aria-hidden /></div>
           {navButton('dash', 'Dashboard')}
+          {navButton('coding', 'Coding')}
           {navButton('today', 'Today', dayItems(today).length)}
           {navButton('tomorrow', 'Tomorrow', dayItems(addDays(today, 1)).length)}
           {navButton('week', 'Next 7 days')}
@@ -323,6 +419,8 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
               ))}
             </>
           )}
+          <PwaSetup />
+          {gError && (view === 'today' || view === 'day') && <p className="note side-note">{gError}</p>}
           <div className="me">
             {me && (
               <button type="button" className="meprofile" onClick={() => setEditingProfile(true)} aria-label="Edit your profile">
@@ -379,6 +477,7 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
               onOpen={(i) => setSel({ id: i.id, day: today })}
               onToggle={(i) => toggle(i, today)}
               onGoalStep={stepGoal}
+              coding={hasCoding ? coding : undefined}
               onGo={(v) => {
                 setView(v)
                 if (v !== 'today') setSel(null)
@@ -405,6 +504,8 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
                 onPickDay={setCalDay}
                 onOpen={(i) => setSel({ id: i.id, day: calDay })}
                 nowMin={nowMin}
+                events={gEvents}
+                eventsOwner={userId}
               />
             </>
           )}
@@ -417,6 +518,17 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
               onAdd={addGoal}
               onUpdate={updateGoal}
               onDelete={removeGoal}
+            />
+          )}
+          {view === 'coding' && (
+            <Coding
+              stats={coding}
+              loading={codingLoading}
+              error={codingError}
+              today={today}
+              me={me}
+              onRefresh={loadCoding}
+              onLink={() => setEditingProfile(true)}
             />
           )}
           {view === 'stats' && <Stats today={today} people={people} items={board.items} done={done} />}

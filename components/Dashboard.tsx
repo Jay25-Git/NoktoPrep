@@ -1,4 +1,4 @@
-import type { Goal, Item, Profile } from '@/lib/types'
+import type { CodingStats, Goal, Item, Profile } from '@/lib/types'
 import { COLORS, addDays, clock, toMin } from '@/lib/time'
 import { DAY_NAMES, type DoneSet, doneKey, isNow, scheduled, streak, weekday } from '@/lib/schedule'
 import { dueLabel, goalStats, isTaskGoal, nextTask } from '@/lib/goals'
@@ -17,7 +17,8 @@ type Props = {
   onOpen: (item: Item) => void
   onToggle: (item: Item) => void
   onGoalStep: (goal: Goal) => void
-  onGo: (view: 'today' | 'goals' | 'stats') => void
+  onGo: (view: 'today' | 'goals' | 'stats' | 'coding') => void
+  coding?: CodingStats | null
 }
 
 const tickDay = (i: Item, d: string) => (i.repeat_daily ? d : (i.day ?? d))
@@ -54,7 +55,7 @@ function Ring({ pct, color, size = 76 }: { pct: number; color: string; size?: nu
   )
 }
 
-export default function Dashboard({ me, people, items, goals, done, today, now, onOpen, onToggle, onGoalStep, onGo }: Props) {
+export default function Dashboard({ me, people, items, goals, done, today, now, onOpen, onToggle, onGoalStep, onGo, coding }: Props) {
   const nowMin = now.getHours() * 60 + now.getMinutes()
   const isDone = (i: Item, d: string) => done.has(doneKey(i.id, tickDay(i, d)))
   const planFor = (owner: string | null, d: string) =>
@@ -292,6 +293,53 @@ export default function Dashboard({ me, people, items, goals, done, today, now, 
           </header>
           <Heatmap items={items} done={done} owner={null} today={today} weeks={20} />
         </section>
+
+        {/* coding */}
+        {coding !== undefined && (
+          <section className="dcard wide">
+            <header>
+              <h3>Coding today</h3>
+              <button onClick={() => onGo('coding')}>All coding stats</button>
+            </header>
+            {!coding ? (
+              <p className="empty">Loading your GitHub and LeetCode stats…</p>
+            ) : (
+              <div className="co-today">
+                {coding.github?.ok && (
+                  <div>
+                    <small>GitHub</small>
+                    <b>{coding.github.data.today}</b>
+                    <span>contributions today · {coding.github.data.streak}-day streak</span>
+                  </div>
+                )}
+                {coding.leetcode?.ok && (
+                  <div>
+                    <small>LeetCode</small>
+                    <b>{coding.leetcode.data.today}</b>
+                    <span>submissions today · {coding.leetcode.data.solved.all} solved</span>
+                  </div>
+                )}
+                {coding.codeforces?.ok && (
+                  <div>
+                    <small>Codeforces</small>
+                    <b>{coding.codeforces.data.rating ?? '–'}</b>
+                    <span>rating · {coding.codeforces.data.solved} solved</span>
+                  </div>
+                )}
+                {coding.codechef?.ok && (
+                  <div>
+                    <small>CodeChef</small>
+                    <b>{coding.codechef.data.rating ?? '–'}</b>
+                    <span>{coding.codechef.data.stars ? `${coding.codechef.data.stars}★ · ` : ''}{coding.codechef.data.today} submissions today</span>
+                  </div>
+                )}
+                {[coding.github, coding.leetcode, coding.codeforces, coding.codechef].every((r) => !r || !r.ok) && (
+                  <p className="empty">Couldn’t load stats. Open Coding to see why.</p>
+                )}
+              </div>
+            )}
+          </section>
+        )}
 
         {/* streaks */}
         <section className="dcard wide">

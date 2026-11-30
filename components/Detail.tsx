@@ -92,6 +92,22 @@ export default function Detail({ item, day, today, people, done, onToggle, onUpd
       </div>
       {timeError && <p className="note" style={{ color: 'var(--danger)' }}>{timeError}</p>}
 
+      <div className="fl">Remind me</div>
+      <div className="seg">
+        {[
+          { v: null, l: 'Off' },
+          { v: 0, l: 'At start' },
+          { v: 5, l: '5 min' },
+          { v: 10, l: '10 min' },
+          { v: 30, l: '30 min' },
+        ].map((o) => (
+          <button key={String(o.v)} aria-pressed={(item.remind_minutes ?? null) === o.v} onClick={() => onUpdate({ remind_minutes: o.v })}>
+            {o.l}
+          </button>
+        ))}
+      </div>
+      {item.remind_minutes != null && !item.start_time && <p className="note">Add a start time to get this reminder.</p>}
+
       <div className="fl">Repeat</div>
       <div className="seg">
         <button aria-pressed={repeatIs(ALL_DAYS)} onClick={() => onUpdate({ repeat_daily: true, repeat_days: ALL_DAYS })}>Every day</button>
