@@ -528,3 +528,69 @@ html[data-theme=dark] .theme-toggle svg{fill:#fff;stroke:#fff;stroke-width:1}
 @media(max-width:700px){.me-row{padding:0}.theme-toggle .tt-label{display:none}.theme-toggle{padding:3px}}
 @media(prefers-reduced-motion:reduce){.theme-toggle{transition:none}}
 .me .theme-toggle,html[data-theme=dark] .me .theme-toggle{text-decoration:none!important;color:var(--ink)!important;min-height:36px}
+
+/* ===== Dark mode, matched to the Nokto site: black, grid, white type, deep burgundy, white offset shadows ===== */
+html[data-theme=dark]{
+  --bg:#000000;--surface:#050505;--surface-2:#0d0d0d;--surface-glass:rgba(0,0,0,.92);
+  --ink:#f7f7f8;--mute:#8b96ad;--line:#262626;--grid:#1f1f1f;--card:#050505;--nav-ink:#c3cad8;--field-line:#333;
+  --wine:#7d0a1e;--wine-deep:#5c0716;--blush:#14060a;--blue:#7d0a1e;--danger:#ff7a45;
+  --g0:#161b22;--g1:#0e4429;--g2:#006d32;--g3:#26a641;--g4:#39d353;--green:#26a641;--green-strong:#39d353;--cell-line:rgba(255,255,255,.04);
+  --shadow:4px 4px 0 #fff;--mix:16%}
+html[data-theme=dark] body{background-color:#000;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px)}
+html[data-theme=dark] .side{background:rgba(0,0,0,.88);border-right-color:#1f1f1f}
+html[data-theme=dark] .nav[aria-current=true]{background:var(--wine);color:#fff}
+html[data-theme=dark] .nav:hover{background:#111}
+
+/* buttons: burgundy or black, thin white border, solid white offset shadow */
+html[data-theme=dark] .add button,html[data-theme=dark] .go,html[data-theme=dark] .login .go{background:var(--wine);color:#fff;border:1.5px solid #fff;box-shadow:4px 4px 0 #fff}
+html[data-theme=dark] .add button:hover,html[data-theme=dark] .go:hover{box-shadow:5px 5px 0 #fff}
+html[data-theme=dark] .add button:active,html[data-theme=dark] .go:active{box-shadow:1px 1px 0 #fff}
+html[data-theme=dark] .add button{box-shadow:3px 3px 0 #fff}
+html[data-theme=dark] .gstep button,html[data-theme=dark] .dgtop button,html[data-theme=dark] .taskadd button,html[data-theme=dark] .photo-btns button,html[data-theme=dark] .sheetfoot button:not(.go),html[data-theme=dark] .subadd button,html[data-theme=dark] .del{background:#000;color:#fff;border:1.5px solid #fff;box-shadow:3px 3px 0 #fff}
+html[data-theme=dark] .del{color:#ff8fa3}
+html[data-theme=dark] .photo-btns .ghost{border-color:#333;box-shadow:none;color:var(--mute)}
+
+/* big outlined blocks */
+html[data-theme=dark] .hero,html[data-theme=dark] .gform,html[data-theme=dark] .login form,html[data-theme=dark] .sheet{background:#000;border:1.5px solid #fff;box-shadow:6px 6px 0 #fff}
+html[data-theme=dark] .st-kpi{background:#000;border:1.5px solid #fff;box-shadow:4px 4px 0 #fff}
+html[data-theme=dark] .add{background:#000;box-shadow:inset 0 0 0 1.5px #fff}
+html[data-theme=dark] .kpis div,html[data-theme=dark] .dcard,html[data-theme=dark] .st-card,html[data-theme=dark] .progress,html[data-theme=dark] .board li,html[data-theme=dark] .scard{background:rgba(0,0,0,.9);border-color:#262626}
+html[data-theme=dark] .pcard{background:#0b0b0b;border-color:#2a2a2a}
+
+/* type: white numbers like the site's big wordmark; burgundy only as fills */
+html[data-theme=dark] .kpis b,html[data-theme=dark] .st-kpi.hot b,html[data-theme=dark] .sbig{color:#fff}
+html[data-theme=dark] .st-kpi b{color:var(--g4)}
+html[data-theme=dark] .st-kpi.hot b{color:#fff}
+html[data-theme=dark] .pinfo button,html[data-theme=dark] .link,html[data-theme=dark] .dcard header button,html[data-theme=dark] .meprofile small,html[data-theme=dark] .ntime,html[data-theme=dark] section h2 small{color:#fff;text-decoration-color:var(--wine)}
+html[data-theme=dark] .dcard header button{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+html[data-theme=dark] .dot{background:var(--wine);box-shadow:0 0 0 .07em rgba(125,10,30,.35),0 0 18px rgba(125,10,30,.55)}
+html[data-theme=dark] .eyebrow,html[data-theme=dark] .lab,html[data-theme=dark] section h2{color:var(--mute)}
+
+/* fields and pills */
+html[data-theme=dark] .fi,html[data-theme=dark] textarea{background:#000;border-color:#333;color:#fff}
+html[data-theme=dark] .seg button,html[data-theme=dark] .strip button,html[data-theme=dark] .dayschips button{background:#000;border-color:#333;color:#d7dbe4}
+html[data-theme=dark] .seg button[aria-pressed=true],html[data-theme=dark] .strip button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+html[data-theme=dark] .dayschips button[aria-pressed=true]{background:var(--wine);color:#fff;border-color:var(--wine)}
+
+/* tiles and goals: dark glass with a colour stripe */
+html[data-theme=dark] .tile,html[data-theme=dark] .goal{background:color-mix(in srgb,var(--c) 14%,#050505)}
+html[data-theme=dark] .tile[aria-current=true],html[data-theme=dark] .tile.now{box-shadow:inset 0 0 0 2px var(--c),inset 0 4px 0 var(--c),4px 4px 0 #fff}
+html[data-theme=dark] .ck i{background:#000}
+html[data-theme=dark] .badge{color:#fff}
+html[data-theme=dark] .detail{background:#000;border-left-color:#1f1f1f}
+
+/* theme toggle like the site's: dark pill, burgundy knob */
+html[data-theme=dark] .theme-toggle{background:#0b0b0b;border-color:#2a2a2a;color:#fff}
+
+/* theme switch, like the Nokto site's: soft pill track + sliding burgundy knob */
+.theme-switch{position:relative;width:62px;height:34px;flex:none;border-radius:999px;padding:0;background:#f1f2f5;border:1px solid var(--line);box-shadow:inset 0 1px 2px rgba(0,0,0,.06);transition:background .25s,border-color .25s}
+.theme-switch .ts-knob{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--wine);display:grid;place-items:center;box-shadow:0 0 0 3px color-mix(in srgb,var(--wine) 18%,transparent);transition:transform .25s cubic-bezier(.3,.7,.2,1)}
+.theme-switch.on .ts-knob{transform:translateX(28px)}
+.theme-switch svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.theme-switch.on svg{stroke-width:1.9}
+.theme-switch:hover .ts-knob{box-shadow:0 0 0 5px color-mix(in srgb,var(--wine) 22%,transparent)}
+html[data-theme=dark] .theme-switch{background:rgba(255,255,255,.06);border-color:#2a2a2a;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+html[data-theme=dark] .theme-switch .ts-knob{box-shadow:0 0 0 3px rgba(125,10,30,.35),0 0 12px rgba(125,10,30,.5)}
+.me .theme-switch{text-decoration:none!important}
+.login-toggle{position:fixed;top:18px;right:18px;z-index:2}
+@media(prefers-reduced-motion:reduce){.theme-switch,.theme-switch .ts-knob{transition:none}}
