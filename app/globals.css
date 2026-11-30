@@ -527,3 +527,4 @@ html[data-theme=dark] .theme-toggle svg{fill:#fff;stroke:#fff;stroke-width:1}
 .login-toggle{position:fixed;top:18px;right:18px;z-index:2}
 @media(max-width:700px){.me-row{padding:0}.theme-toggle .tt-label{display:none}.theme-toggle{padding:3px}}
 @media(prefers-reduced-motion:reduce){.theme-toggle{transition:none}}
+.me .theme-toggle,html[data-theme=dark] .me .theme-toggle{text-decoration:none!important;color:var(--ink)!important;min-height:36px}
