@@ -1,5 +1,5 @@
 /* NoktoPrep service worker: install support, an offline page, and push notifications. */
-const CACHE = 'noktoprep-v1'
+const CACHE = 'noktoprep-v2'
 const OFFLINE = '/offline.html'
 const PRECACHE = [OFFLINE, '/icons/icon-192.png', '/icons/icon-512.png']
 
@@ -20,13 +20,14 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return
   const url = new URL(req.url)
   if (url.origin !== self.location.origin) return
+  // Local development: stay out of the way (the dev server restarts often, and code changes on every save).
+  const dev = self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1'
+  if (dev) return
   if (req.mode === 'navigate') {
     event.respondWith(fetch(req).catch(() => caches.match(OFFLINE)))
     return
   }
-  // Don't cache code during local development (it changes on every save).
-  const dev = self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1'
-  if (!dev && (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/'))) {
+  if ((url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/'))) {
     event.respondWith(
       caches.match(req).then(
         (hit) =>

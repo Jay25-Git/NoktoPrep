@@ -7,8 +7,15 @@ const font = Inter({ subsets: ['latin'], weight: ['400', '500', '600', '700', '8
 const display = Anton({ subsets: ['latin'], weight: '400', variable: '--display' })
 
 export const metadata: Metadata = {
-  title: 'NoktoPrep',
-  description: 'Our shared daily planner',
+  title: 'NoktoPrep · Plan your days, keep your streaks',
+  description: 'A daily planner for students and developers: routine tiles, goals with tasks, streaks, reminders, and your GitHub, LeetCode and Codeforces stats in one place. Free during beta.',
+  applicationName: 'NoktoPrep',
+  openGraph: {
+    title: 'NoktoPrep · Plan your days, keep your streaks',
+    description: 'Routine tiles, goals, streaks, reminders and your coding stats in one place. Free during beta.',
+    type: 'website',
+    images: ['/icons/icon-512.png'],
+  },
 }
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: [

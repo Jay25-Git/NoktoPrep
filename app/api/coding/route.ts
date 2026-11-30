@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { rateLimited } from '@/lib/ratelimit'
 import { fetchCodeChef, fetchCodeforces, fetchGitHub, fetchLeetCode } from '@/lib/coding'
 import type { CodingStats } from '@/lib/types'
 
@@ -12,6 +13,7 @@ export async function GET(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  if (await rateLimited(supabase, 'coding', 40, 600)) return NextResponse.json({ error: 'Too many refreshes. Try again in a few minutes.' }, { status: 429 })
 
   const { data: profile } = await supabase
     .from('profiles')

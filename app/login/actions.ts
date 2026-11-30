@@ -1,16 +1,3 @@
-'use server'
-
-import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
-
-export async function login(_prev: string | null, formData: FormData): Promise<string | null> {
-  const email = String(formData.get('email') ?? '').trim()
-  const password = String(formData.get('password') ?? '')
-  if (!email || !password) return 'Enter your email and password.'
-
-  const supabase = await createClient()
-  const { error } = await supabase.auth.signInWithPassword({ email, password })
-  if (error) return 'That email and password don’t match an account.'
-
-  redirect('/')
-}
+// Moved to app/auth-actions.ts. This file is no longer used and can be deleted:
+//   Remove-Item app\login\actions.ts
+export {}

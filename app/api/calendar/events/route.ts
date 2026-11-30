@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { rateLimited } from '@/lib/ratelimit'
 import { googleEvents } from '@/lib/gcal'
 
 export const dynamic = 'force-dynamic'
@@ -12,6 +13,7 @@ export async function GET(req: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
+  if (await rateLimited(supabase, 'calendar', 60, 600)) return NextResponse.json({ error: 'Too many calendar requests. Try again in a few minutes.' }, { status: 429 })
   const { data: p } = await supabase.from('profiles').select('google_ics_url, tz').eq('id', user.id).single()
   if (!p?.google_ics_url) return NextResponse.json({ events: [] })
   const q = req.nextUrl.searchParams

@@ -24,7 +24,10 @@ A daily planner for friends. Every daily thing is a colour tile with its time an
 - **Google Calendar**: a private subscribe link puts your tiles in Google Calendar; paste Google’s secret iCal address to see your events in Today and Day view
 - **Profile**: upload a profile photo (auto square-cropped), change your name and colour
 - Ticks are stored per day, so daily things reset every morning
-- No public sign-up: only accounts you create can log in
+- **Landing page** at `/` for signed-out visitors (features, how it works, free-beta pricing, FAQ)
+- **Your data**: download everything as JSON or delete your account yourself (Edit profile → Account)
+- **Reliability**: branded error pages, `/api/health` for uptime monitors, per-user API rate limits, optional Sentry error tracking, optional Cloudflare Turnstile bot check, weekly encrypted DB backups (see `docs/BACKUPS.md`)
+- **Accounts**: email sign-up with verification, Google sign-in, forgot/reset password, a 2-step welcome with starter routines (Student / Developer / Blank), Terms and Privacy pages
 
 ## Project layout
 ```
@@ -46,7 +49,7 @@ supabase/migrations/    updates for existing projects
 ## Setup
 
 ### Updating an existing project
-Already ran an older `schema.sql`? Run the files in `supabase/migrations` in order (002, 003 optional, 004 to 010) in the SQL Editor.
+Already ran an older `schema.sql`? Run the files in `supabase/migrations` in order (002, 003 optional, 004 to 012), or simply run `supabase/RUN_THIS_TOMORROW.sql` once in the SQL Editor.
 
 ### 1. Supabase
 1. Create a free project at [supabase.com](https://supabase.com).

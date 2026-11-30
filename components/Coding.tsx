@@ -18,6 +18,8 @@ const CF_RANK: Record<string, string> = {
   master: '#ff8c00', 'international master': '#ff8c00', grandmaster: '#ff3333', 'international grandmaster': '#ff3333', 'legendary grandmaster': '#ff3333',
 }
 const CC_STAR = ['#666666', '#666666', '#1e7d22', '#3366cc', '#684273', '#ffbf00', '#ff7f00', '#d0011b']
+const BETA_TIP = 'Beta: this site has no official API, so NoktoPrep reads your public profile. It may pause if the site changes.'
+const Beta = () => <span className="beta" title={BETA_TIP}>Beta</span>
 const safeHttps = (u: string) => (/^https:\/\//.test(u) ? u : undefined)
 
 function merge(...all: (DayCounts | undefined)[]) {
@@ -87,6 +89,7 @@ export default function Coding({ stats, loading, error, today, me, onRefresh, on
           {(['github', 'leetcode', 'codeforces', 'codechef'] as const).map((p) => (
             <span key={p} className={`co-chip${linked[p] ? ' on' : ''}`}>
               {{ github: 'GitHub', leetcode: 'LeetCode', codeforces: 'Codeforces', codechef: 'CodeChef' }[p]}
+              {(p === 'leetcode' || p === 'codechef') && <Beta />}
               {linked[p] ? <b>@{linked[p]}</b> : <em>not linked</em>}
             </span>
           ))}
@@ -148,7 +151,7 @@ export default function Coding({ stats, loading, error, today, me, onRefresh, on
           {lc && (
             <div className="st-card">
               <header>
-                <h3>LeetCode <a className="co-handle" href={`https://leetcode.com/u/${encodeURIComponent(lc.username)}/`} target="_blank" rel="noopener noreferrer">@{lc.username}</a></h3>
+                <h3>LeetCode <Beta /> <a className="co-handle" href={`https://leetcode.com/u/${encodeURIComponent(lc.username)}/`} target="_blank" rel="noopener noreferrer">@{lc.username}</a></h3>
                 <small>{lc.ranking ? `Rank ${lc.ranking.toLocaleString('en-IN')}` : ''}</small>
               </header>
               <div className="lc">
@@ -224,7 +227,7 @@ export default function Coding({ stats, loading, error, today, me, onRefresh, on
           {cc && (
             <div className="st-card">
               <header>
-                <h3>CodeChef <a className="co-handle" href={`https://www.codechef.com/users/${encodeURIComponent(cc.handle)}`} target="_blank" rel="noopener noreferrer">@{cc.handle}</a></h3>
+                <h3>CodeChef <Beta /> <a className="co-handle" href={`https://www.codechef.com/users/${encodeURIComponent(cc.handle)}`} target="_blank" rel="noopener noreferrer">@{cc.handle}</a></h3>
                 <small style={{ color: CC_STAR[cc.stars ?? 0], fontWeight: 700 }}>{cc.stars ? `${cc.stars}★` : 'unrated'}</small>
               </header>
               <div className="co-mini">
@@ -239,6 +242,7 @@ export default function Coding({ stats, loading, error, today, me, onRefresh, on
               <CountHeatmap days={cc.days} today={today} unit="submission" />
             </div>
           )}
+          {(lc || cc) && <p className="note">LeetCode and CodeChef are in beta: they don’t offer an official way to read stats, so these numbers can pause if those sites change. GitHub and Codeforces use official APIs.</p>}
           <p className="note">Updated {new Date(stats.fetchedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}. Stats are cached for about 30 minutes.</p>
         </>
       )}

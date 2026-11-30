@@ -294,3 +294,69 @@ create table if not exists public.notification_log (
 );
 alter table public.notification_log enable row level security;
 -- (no policies: signed-in users can't read or write it)
+
+-- ===== Sign-up + onboarding =====
+
+-- Has this person finished the welcome setup? Existing accounts count as done.
+alter table public.profiles add column if not exists onboarded boolean not null default false;
+alter table public.profiles alter column color set default '#7a1430';
+
+-- New accounts: take the name from sign-up (or Google's full name), else the email.
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.profiles (id, name)
+  values (
+    new.id,
+    left(coalesce(
+      nullif(trim(new.raw_user_meta_data ->> 'name'), ''),
+      nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''),
+      split_part(new.email, '@', 1)
+    ), 30)
+  );
+  return new;
+end;
+$$;
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+
+-- ===== Rate limits =====
+create table if not exists public.rate_limits (
+  key text not null,
+  window_start timestamptz not null,
+  count integer not null default 0,
+  primary key (key, window_start)
+);
+alter table public.rate_limits enable row level security;
+-- (no policies: only the function below touches this table)
+
+create or replace function public.check_rate_limit(p_action text, p_max integer, p_window_seconds integer)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := auth.uid();
+  w timestamptz;
+  n integer;
+begin
+  if uid is null then return false; end if;
+  if p_window_seconds < 1 or p_window_seconds > 86400 or p_max < 1 then return false; end if;
+  w := to_timestamp(floor(extract(epoch from now()) / p_window_seconds) * p_window_seconds);
+  insert into public.rate_limits as r (key, window_start, count)
+  values (uid::text || ':' || left(p_action, 40), w, 1)
+  on conflict (key, window_start) do update set count = r.count + 1
+  returning r.count into n;
+  -- Occasionally clear out old windows.
+  if random() < 0.02 then
+    delete from public.rate_limits where window_start < now() - interval '2 days';
+  end if;
+  return n <= p_max;
+end;
+$$;
+revoke execute on function public.check_rate_limit(text, integer, integer) from public, anon;
+grant execute on function public.check_rate_limit(text, integer, integer) to authenticated;

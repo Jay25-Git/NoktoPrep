@@ -28,14 +28,22 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   const path = request.nextUrl.pathname
-  if (!user && !path.startsWith('/login')) {
+  // Pages anyone can open while signed out.
+  const PUBLIC = ['/login', '/signup', '/forgot', '/check-email', '/auth/callback', '/terms', '/privacy']
+  // Pages a signed-in person doesn't need (send them to the app instead).
+  const GUEST_ONLY = ['/login', '/signup', '/forgot', '/check-email']
+  const isPublic = path === '/' || PUBLIC.some((p) => path === p || path.startsWith(p + '/'))
+
+  if (!user && !isPublic) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
+    url.search = `?next=${encodeURIComponent(path)}`
     return NextResponse.redirect(url)
   }
-  if (user && path.startsWith('/login')) {
+  if (user && GUEST_ONLY.some((p) => path === p)) {
     const url = request.nextUrl.clone()
     url.pathname = '/'
+    url.search = ''
     return NextResponse.redirect(url)
   }
   return response
@@ -45,6 +53,6 @@ export const config = {
   // Skipped: static files, the PWA files, the calendar feed (Google fetches it without logging in)
   // and the cron endpoint (protected by CRON_SECRET instead).
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|offline\\.html|icons/|api/calendar/feed/|api/cron/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|offline\\.html|icons/|api/calendar/feed/|api/cron/|api/health|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 }

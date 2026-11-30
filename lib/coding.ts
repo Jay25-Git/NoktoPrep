@@ -57,7 +57,8 @@ const fail = (platform: string, e: unknown): PlatformResult<never> => {
   const msg = e instanceof Error ? e.message : String(e)
   if (/not found|404|null user/i.test(msg)) return { ok: false, error: `No ${platform} account with that username.` }
   if (/403|429|rate/i.test(msg)) return { ok: false, error: `${platform} is limiting requests right now. Try again in a bit.` }
-  return { ok: false, error: `Couldn’t reach ${platform} right now.` }
+  const beta = platform === 'LeetCode' || platform === 'CodeChef' ? ' (beta integration)' : ''
+  return { ok: false, error: `Couldn’t reach ${platform} right now${beta}.` }
 }
 
 // ---------------- GitHub ----------------

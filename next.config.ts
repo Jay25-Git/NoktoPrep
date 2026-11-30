@@ -1,3 +1,4 @@
+import path from 'node:path'
 import type { NextConfig } from 'next'
 
 const isDev = process.env.NODE_ENV !== 'production'
@@ -7,9 +8,11 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
+  `script-src-elem 'self' 'unsafe-inline' https://challenges.cloudflare.com`,
   "img-src 'self' data: blob: https://*.supabase.co",
   "font-src 'self'",
-  `connect-src 'self' https://*.supabase.co wss://*.supabase.co${isDev ? ' ws://localhost:* http://localhost:*' : ''}`,
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.sentry.io https://challenges.cloudflare.com${isDev ? ' ws://localhost:* http://localhost:*' : ''}`,
+  "frame-src https://challenges.cloudflare.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -19,6 +22,8 @@ const csp = [
 ].join('; ')
 
 const nextConfig: NextConfig = {
+  // This folder is the project root (ignore stray lockfiles in parent folders).
+  turbopack: { root: path.resolve(__dirname) },
   poweredByHeader: false,
   // Keep the dev "N" badge away from the sidebar's sign-out links.
   devIndicators: { position: 'bottom-right' },

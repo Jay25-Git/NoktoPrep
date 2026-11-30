@@ -12,6 +12,7 @@ export type Profile = {
   evening_time?: string
   calendar_token?: string
   google_ics_url?: string | null
+  onboarded?: boolean
   created_at: string
 }
 

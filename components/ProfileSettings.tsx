@@ -7,6 +7,7 @@ import type { Profile } from '@/lib/types'
 import Avatar from './Avatar'
 import CalendarSettings, { GOOGLE_ICS } from './CalendarSettings'
 import NotificationSettings from './NotificationSettings'
+import DangerZone from './DangerZone'
 
 export const PERSON_COLORS = ['#7a1430', '#c2416b', '#b08d57', '#8e5a7a', '#4f6577', '#c76b4e']
 const MAX_INPUT_BYTES = 15 * 1024 * 1024
@@ -186,11 +187,11 @@ export default function ProfileSettings({ profile, email, onSave, onClose }: Pro
         <div className="handles">
           <label htmlFor="ps-gh">GitHub</label>
           <input id="ps-gh" className="fi" placeholder="e.g. Jay25-Git" value={gh} maxLength={120} autoComplete="off" spellCheck={false} onChange={(e) => setGh(e.target.value)} />
-          <label htmlFor="ps-lc">LeetCode</label>
+          <label htmlFor="ps-lc">LeetCode <span className="beta">Beta</span></label>
           <input id="ps-lc" className="fi" placeholder="your LeetCode username" value={lc} maxLength={120} autoComplete="off" spellCheck={false} onChange={(e) => setLc(e.target.value)} />
           <label htmlFor="ps-cf">Codeforces</label>
           <input id="ps-cf" className="fi" placeholder="your Codeforces handle" value={cf} maxLength={120} autoComplete="off" spellCheck={false} onChange={(e) => setCf(e.target.value)} />
-          <label htmlFor="ps-cc">CodeChef</label>
+          <label htmlFor="ps-cc">CodeChef <span className="beta">Beta</span></label>
           <input id="ps-cc" className="fi" placeholder="your CodeChef username" value={cc} maxLength={120} autoComplete="off" spellCheck={false} onChange={(e) => setCc(e.target.value)} />
         </div>
 
@@ -199,6 +200,9 @@ export default function ProfileSettings({ profile, email, onSave, onClose }: Pro
 
         <div className="fl">Google Calendar</div>
         <CalendarSettings userId={profile.id} token={profile.calendar_token} icsUrl={icsUrl} onIcsUrl={setIcsUrl} onToken={(t) => onSave({ calendar_token: t })} />
+
+        <div className="fl">Account</div>
+        <DangerZone />
 
         {error && <div className="error" role="alert" style={{ marginTop: 12 }}>{error}</div>}
         <div className="sheetfoot">

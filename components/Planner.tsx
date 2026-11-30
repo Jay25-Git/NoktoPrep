@@ -50,6 +50,7 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
   const [sel, setSel] = useState<{ id: string; day: string } | null>(null)
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [editingProfile, setEditingProfile] = useState(false)
   const [coding, setCoding] = useState<CodingStats | null>(null)
   const [codingLoading, setCodingLoading] = useState(false)
@@ -59,8 +60,12 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
 
   // The clock comes from the viewer's device; it ticks every minute so "Now" and the day roll over.
   useEffect(() => {
-    const v = new URLSearchParams(window.location.search).get('view')
+    const params = new URLSearchParams(window.location.search)
+    const v = params.get('view')
     if (v && v in TITLES) setView(v as View)
+    if (params.get('pw') === 'updated') setNotice('Your password was updated.')
+    if (params.get('welcome')) setNotice('You’re all set. Tap a tile to edit it, or add your own above.')
+    if (params.size) window.history.replaceState(null, '', window.location.pathname)
     const d = new Date()
     setNow(d)
     setCalDay(iso(d))
@@ -441,6 +446,12 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
         </nav>
 
         <main>
+          {notice && (
+            <div className="okmsg" role="status">
+              {notice}
+              <button onClick={() => setNotice('')}>Dismiss</button>
+            </div>
+          )}
           {error && (
             <div className="error" role="alert">
               {error}

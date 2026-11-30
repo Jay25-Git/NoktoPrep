@@ -1,26 +1,16 @@
-'use client'
+import Link from 'next/link'
+import AuthShell from '@/components/AuthShell'
+import LoginForm from '@/components/auth/LoginForm'
 
-import { useActionState } from 'react'
-import { login } from './actions'
-import ThemeToggle from '@/components/ThemeToggle'
+export const metadata = { title: 'Sign in · NoktoPrep' }
 
-export default function LoginPage() {
-  const [error, action, pending] = useActionState(login, null)
-
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
+  const sp = await searchParams
+  const notice = typeof sp.error === 'string' ? sp.error.slice(0, 200) : undefined
+  const next = typeof sp.next === 'string' && /^\/(?![/\\])/.test(sp.next) ? sp.next : '/'
   return (
-    <div className="login">
-      <ThemeToggle className="login-toggle" />
-      <form action={action}>
-        <h1>NoktoPrep<span className="dot" aria-hidden /></h1>
-        <p className="eyebrow">Routines · goals · streaks</p>
-        <p>Sign in to your shared day planner.</p>
-        {error && <div className="error" role="alert">{error}</div>}
-        <label htmlFor="email">Email</label>
-        <input className="fi" id="email" name="email" type="email" autoComplete="email" required />
-        <label htmlFor="password">Password</label>
-        <input className="fi" id="password" name="password" type="password" autoComplete="current-password" required />
-        <button className="go" disabled={pending}>{pending ? 'Signing in…' : 'Sign in'}</button>
-      </form>
-    </div>
+    <AuthShell title="Welcome back" subtitle="Sign in to your planner." footer={<>New here? <Link href="/signup" className="link">Create an account</Link></>}>
+      <LoginForm notice={notice} next={next} />
+    </AuthShell>
   )
 }
