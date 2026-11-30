@@ -1,0 +1,221 @@
+-- NoktoPrep schema for a NEW project. Run once in Supabase: SQL Editor -> New query -> paste -> Run.
+-- Already ran an older version? Run supabase/migrations/002_features.sql instead.
+
+-- One profile per login. Created automatically when you add a user in Authentication -> Users.
+create table public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  name text not null default 'Friend',
+  color text not null default '#2f6df0',
+  avatar_url text,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.profiles (id, name)
+  values (new.id, coalesce(new.raw_user_meta_data ->> 'name', split_part(new.email, '@', 1)));
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Daily things (tiles).
+create table public.items (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null references public.profiles (id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 80),
+  start_time time,
+  end_time time,
+  repeat_daily boolean not null default true,
+  repeat_days smallint[] not null default '{0,1,2,3,4,5,6}'
+    check (repeat_days <@ '{0,1,2,3,4,5,6}'::smallint[] and cardinality(repeat_days) > 0),
+  day date,
+  color smallint not null default 2 check (color between 0 and 5),
+  note text not null default '',
+  checklist jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now(),
+  constraint end_after_start check (start_time is null or end_time is null or end_time > start_time)
+);
+
+-- One row per item per day it was ticked off.
+create table public.completions (
+  item_id uuid not null references public.items (id) on delete cascade,
+  day date not null,
+  done_by uuid references public.profiles (id) on delete set null,
+  primary key (item_id, day)
+);
+
+create index items_owner_idx on public.items (owner);
+create index completions_day_idx on public.completions (day);
+
+-- Row level security is on for every table. The policies at the end of this file
+-- make each account private: people only see their own tiles, ticks and goals.
+alter table public.profiles enable row level security;
+alter table public.items enable row level security;
+alter table public.completions enable row level security;
+
+create policy "users update own profile" on public.profiles
+  for update to authenticated using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
+
+
+
+-- Live sync between your screens.
+alter publication supabase_realtime add table public.items, public.completions, public.profiles;
+
+-- Goals: something with a target number, e.g. "Merge 8 PRs" (0 / 8).
+create table if not exists public.goals (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null references public.profiles (id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 80),
+  target integer not null default 1 check (target between 1 and 100000),
+  progress integer not null default 0 check (progress >= 0),
+  unit text not null default '' check (char_length(unit) <= 20),
+  deadline date,
+  color smallint not null default 2 check (color between 0 and 5),
+  note text not null default '',
+  kind text not null default 'count' check (kind in ('count', 'tasks')),
+  tasks jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+alter table public.goals enable row level security;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.goals;
+exception when duplicate_object then null;
+end $$;
+
+-- ===== Private boards =====
+-- profiles
+drop policy if exists "signed in can read profiles" on public.profiles;
+drop policy if exists "users read own profile" on public.profiles;
+create policy "users read own profile" on public.profiles
+  for select to authenticated using ((select auth.uid()) = id);
+
+-- items (tiles)
+drop policy if exists "signed in can read items" on public.items;
+drop policy if exists "signed in can add items" on public.items;
+drop policy if exists "signed in can edit items" on public.items;
+drop policy if exists "signed in can delete items" on public.items;
+drop policy if exists "own items: read" on public.items;
+drop policy if exists "own items: add" on public.items;
+drop policy if exists "own items: edit" on public.items;
+drop policy if exists "own items: delete" on public.items;
+create policy "own items: read" on public.items
+  for select to authenticated using (owner = (select auth.uid()));
+create policy "own items: add" on public.items
+  for insert to authenticated with check (owner = (select auth.uid()));
+create policy "own items: edit" on public.items
+  for update to authenticated using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
+create policy "own items: delete" on public.items
+  for delete to authenticated using (owner = (select auth.uid()));
+
+-- completions (ticks) belong to whoever owns the tile
+drop policy if exists "signed in can read completions" on public.completions;
+drop policy if exists "signed in can tick" on public.completions;
+drop policy if exists "signed in can untick" on public.completions;
+drop policy if exists "own ticks: read" on public.completions;
+drop policy if exists "own ticks: add" on public.completions;
+drop policy if exists "own ticks: remove" on public.completions;
+create policy "own ticks: read" on public.completions
+  for select to authenticated
+  using (exists (select 1 from public.items i where i.id = item_id and i.owner = (select auth.uid())));
+create policy "own ticks: add" on public.completions
+  for insert to authenticated
+  with check (exists (select 1 from public.items i where i.id = item_id and i.owner = (select auth.uid())));
+create policy "own ticks: remove" on public.completions
+  for delete to authenticated
+  using (exists (select 1 from public.items i where i.id = item_id and i.owner = (select auth.uid())));
+
+-- goals
+drop policy if exists "signed in can read goals" on public.goals;
+drop policy if exists "signed in can add goals" on public.goals;
+drop policy if exists "signed in can edit goals" on public.goals;
+drop policy if exists "signed in can delete goals" on public.goals;
+drop policy if exists "own goals: read" on public.goals;
+drop policy if exists "own goals: add" on public.goals;
+drop policy if exists "own goals: edit" on public.goals;
+drop policy if exists "own goals: delete" on public.goals;
+create policy "own goals: read" on public.goals
+  for select to authenticated using (owner = (select auth.uid()));
+create policy "own goals: add" on public.goals
+  for insert to authenticated with check (owner = (select auth.uid()));
+create policy "own goals: edit" on public.goals
+  for update to authenticated using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
+create policy "own goals: delete" on public.goals
+  for delete to authenticated using (owner = (select auth.uid()));
+
+-- ===== Profile photos =====
+
+-- Storage bucket for photos (max 2 MB, images only). Files are served by URL;
+-- each file name is random and lives under its owner's id.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 2097152, array['image/webp', 'image/png', 'image/jpeg'])
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+-- People can only add, replace or delete files in their own folder: avatars/<their user id>/...
+drop policy if exists "avatars: read own" on storage.objects;
+drop policy if exists "avatars: upload own" on storage.objects;
+drop policy if exists "avatars: update own" on storage.objects;
+drop policy if exists "avatars: delete own" on storage.objects;
+create policy "avatars: read own" on storage.objects for select to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "avatars: upload own" on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "avatars: update own" on storage.objects for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "avatars: delete own" on storage.objects for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- ===== Security hardening =====
+
+-- 1. Profile photo link must point at your own file in this project's avatars bucket
+--    (blocks javascript:, tracking pixels and links to other people's files).
+alter table public.profiles drop constraint if exists avatar_url_is_own_file;
+alter table public.profiles add constraint avatar_url_is_own_file check (
+  avatar_url is null
+  or avatar_url ~ ('^https://[a-z0-9-]+\.supabase\.co/storage/v1/object/public/avatars/' || id::text || '/[A-Za-z0-9._-]+$')
+);
+
+-- 2. Colours must be a plain hex colour (they are used in CSS).
+alter table public.profiles drop constraint if exists color_is_hex;
+alter table public.profiles add constraint color_is_hex check (color ~ '^#[0-9a-fA-F]{6}$');
+alter table public.profiles drop constraint if exists name_length;
+alter table public.profiles add constraint name_length check (char_length(name) between 1 and 30);
+
+-- 3. Size limits so no one can stuff huge text into the database.
+alter table public.items drop constraint if exists note_length;
+alter table public.items add constraint note_length check (char_length(note) <= 1000);
+alter table public.items drop constraint if exists checklist_size;
+alter table public.items add constraint checklist_size check (
+  jsonb_typeof(checklist) = 'array' and jsonb_array_length(checklist) <= 100 and pg_column_size(checklist) <= 20000
+);
+alter table public.goals drop constraint if exists note_length;
+alter table public.goals add constraint note_length check (char_length(note) <= 1000);
+alter table public.goals drop constraint if exists tasks_size;
+alter table public.goals add constraint tasks_size check (
+  jsonb_typeof(tasks) = 'array' and jsonb_array_length(tasks) <= 200 and pg_column_size(tasks) <= 40000
+);
+
+-- 4. A tick always records the real person who ticked it.
+drop policy if exists "own ticks: add" on public.completions;
+create policy "own ticks: add" on public.completions for insert to authenticated
+  with check (
+    done_by = (select auth.uid())
+    and exists (select 1 from public.items i where i.id = item_id and i.owner = (select auth.uid()))
+  );
+
+-- 5. The sign-up helper only runs from the auth trigger, never from the API.
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
