@@ -14,6 +14,7 @@ import Detail from './Detail'
 import Goals, { type NewGoal } from './Goals'
 import { icons } from './Icons'
 import ProfileSettings from './ProfileSettings'
+import ThemeToggle from './ThemeToggle'
 import Progress from './Progress'
 import Stats from './Stats'
 import Tile from './Tile'
@@ -332,9 +333,12 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
                 </span>
               </button>
             )}
-            <form action="/auth/signout" method="post">
-              <button className="signout">Sign out</button>
-            </form>
+            <div className="me-row">
+              <ThemeToggle />
+              <form action="/auth/signout" method="post">
+                <button className="signout">Sign out</button>
+              </form>
+            </div>
           </div>
         </nav>
 

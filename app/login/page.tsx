@@ -2,12 +2,14 @@
 
 import { useActionState } from 'react'
 import { login } from './actions'
+import ThemeToggle from '@/components/ThemeToggle'
 
 export default function LoginPage() {
   const [error, action, pending] = useActionState(login, null)
 
   return (
     <div className="login">
+      <ThemeToggle className="login-toggle" />
       <form action={action}>
         <h1>NoktoPrep<span className="dot" aria-hidden /></h1>
         <p className="eyebrow">Routines · goals · streaks</p>

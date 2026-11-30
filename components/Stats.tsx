@@ -7,7 +7,7 @@ import Heatmap from './Heatmap'
 
 type Props = { today: string; people: Profile[]; items: Item[]; done: DoneSet }
 
-const PART_COLORS = ['#40c463', '#2da44e', '#216e39', '#0e4429', '#8c959f']
+const PART_COLORS = ['var(--g2)', 'var(--green)', 'var(--green-strong)', 'var(--g4)', 'var(--mute)']
 
 function Donut({ pct, ticked, total }: { pct: number; ticked: number; total: number }) {
   const size = 200
@@ -15,7 +15,7 @@ function Donut({ pct, ticked, total }: { pct: number; ticked: number; total: num
   const c = 2 * Math.PI * r
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="st-donut" role="img" aria-label={`${pct}% done in the last 30 days`}>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#ebedf0" strokeWidth="14" />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--g0)" strokeWidth="14" />
       <circle
         cx={size / 2}
         cy={size / 2}

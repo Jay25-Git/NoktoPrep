@@ -2,9 +2,10 @@ import type { Item } from './types'
 import { addDays, partOf } from './time'
 import { type DoneSet, doneKey, scheduled } from './schedule'
 
-export const GREENS = ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39']
-export const GREEN = '#2da44e'
-export const GREEN_DARK = '#216e39'
+// Theme-aware (light: GitHub light greens, dark: GitHub dark greens) - see --g0..--g4 in globals.css
+export const GREENS = ['var(--g0)', 'var(--g1)', 'var(--g2)', 'var(--g3)', 'var(--g4)']
+export const GREEN = 'var(--green)'
+export const GREEN_DARK = 'var(--green-strong)'
 
 const tickDay = (i: Item, d: string) => (i.repeat_daily ? d : (i.day ?? d))
 
