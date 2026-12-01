@@ -2,6 +2,7 @@ import Link from 'next/link'
 import ThemeToggle from './ThemeToggle'
 import Intro from './landing/Intro'
 import Reveal from './landing/Reveal'
+import Nok from './Nok'
 
 const TILES = [
   { t: 'Solve 1 LeetCode', time: '7', ap: 'am', end: '8am', c: '#c2416b', meta: 'every day · 12-day streak' },
@@ -157,6 +158,7 @@ export default function Landing() {
     <div className="lx">
       <Intro />
       <Reveal />
+      <Nok />
 
       <header className="lx-nav">
         <Link href="/" className="auth-brand">NoktoPrep<span className="dot" aria-hidden /></Link>

@@ -16,6 +16,7 @@ import Goals, { type NewGoal } from './Goals'
 import { icons } from './Icons'
 import ProfileSettings from './ProfileSettings'
 import AiPlanner from './AiPlanner'
+import Nok from './Nok'
 import type { PlanGoal, PlanTile } from '@/app/api/ai/plan/route'
 import ThemeToggle from './ThemeToggle'
 import PwaSetup from './PwaSetup'
@@ -56,6 +57,13 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
   const [editingProfile, setEditingProfile] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
+  const [aiSeed, setAiSeed] = useState('')
+  const [dashAsk, setDashAsk] = useState('')
+  const openAi = (seed = '') => {
+    setAiSeed(seed)
+    setMoreOpen(false)
+    setAiOpen(true)
+  }
   const [coding, setCoding] = useState<CodingStats | null>(null)
   const [codingLoading, setCodingLoading] = useState(false)
   const [codingError, setCodingError] = useState('')
@@ -480,6 +488,11 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
           {navButton('day', 'Day view')}
           {navButton('goals', 'Goals', board.goals.filter((g) => mine(g) && !goalStats(g).complete).length)}
           {navButton('stats', 'Stats')}
+          <button type="button" className="ai-nav" onClick={() => openAi()}>
+            <span className="ai-nav-ic" aria-hidden>✦</span>
+            Plan with AI
+            <kbd>New</kbd>
+          </button>
           {board.profiles.length > 1 && (
             <>
               <div className="lab">Whose</div>
@@ -545,13 +558,33 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
                 maxLength={80}
               />
               <button>Add</button>
-              <button type="button" className="ai-btn" onClick={() => setAiOpen(true)} aria-label="Plan with AI">
+              <button type="button" className="ai-btn" onClick={() => openAi()} aria-label="Plan with AI">
                 <span aria-hidden>✦</span>
                 <span className="ai-btn-t">Plan with AI</span>
               </button>
             </form>
           )}
 
+          {view === 'dash' && (
+            <form
+              className="ai-ask"
+              onSubmit={(e) => {
+                e.preventDefault()
+                openAi(dashAsk.trim())
+                setDashAsk('')
+              }}
+            >
+              <span className="ai-ask-ic" aria-hidden>✦</span>
+              <input
+                value={dashAsk}
+                onChange={(e) => setDashAsk(e.target.value)}
+                placeholder="Tell AI your plan… e.g. gym at 6, LeetCode daily, GSoC by March"
+                aria-label="Describe your plan for the AI"
+                maxLength={600}
+              />
+              <button>Plan it</button>
+            </form>
+          )}
           {view === 'dash' && (
             <Dashboard
               me={me}
@@ -645,7 +678,14 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
         </aside>
       </div>
       <div className={`scrim${showDetail ? ' on' : ''}`} onClick={() => setSel(null)} />
-      {today && <AiPlanner open={aiOpen} today={today} onClose={() => setAiOpen(false)} onAddTile={addAiTile} onAddGoal={addAiGoal} />}
+      <Nok onClick={() => openAi()} label="NOK: plan with AI" />
+      {today && <AiPlanner open={aiOpen} seed={aiSeed} today={today} onClose={() => setAiOpen(false)} onAddTile={addAiTile} onAddGoal={addAiGoal} />}
+      {!aiOpen && !(showDetail && sel) && !editingProfile && (
+        <button type="button" className="ai-fab" onClick={() => openAi()} aria-label="Plan with AI">
+          <span className="ai-fab-ic" aria-hidden>✦</span>
+          <span className="ai-fab-t">Ask NOK</span>
+        </button>
+      )}
       <nav className="mtabs" aria-label="Main">
         {tab('dash', 'Home')}
         {tab('today', 'Today', today ? dayItems(today).filter((i) => !isDone(i, today)).length : 0)}

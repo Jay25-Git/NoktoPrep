@@ -30,13 +30,15 @@ const shortDate = (iso: string | null) => (iso ? new Date(iso + 'T00:00:00').toL
 
 type Props = {
   open: boolean
+  /** Text typed elsewhere (e.g. the dashboard box): fill it in and plan straight away. */
+  seed?: string
   today: string
   onClose: () => void
   onAddTile: (t: PlanTile) => Promise<boolean>
   onAddGoal: (g: PlanGoal) => Promise<boolean>
 }
 
-export default function AiPlanner({ open, today, onClose, onAddTile, onAddGoal }: Props) {
+export default function AiPlanner({ open, seed = '', today, onClose, onAddTile, onAddGoal }: Props) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -53,17 +55,34 @@ export default function AiPlanner({ open, today, onClose, onAddTile, onAddGoal }
     return () => window.removeEventListener('keydown', esc)
   }, [open, onClose])
 
+  const seeded = useRef('')
+  useEffect(() => {
+    if (!open || !seed || seeded.current === seed) return
+    seeded.current = seed
+    setText(seed)
+    setResult(null)
+    run(seed)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, seed])
+  useEffect(() => {
+    if (!open) seeded.current = ''
+  }, [open])
+
   const reset = () => {
     setResult(null)
     setError('')
   }
 
-  const generate = async (e?: React.FormEvent) => {
+  const generate = (e?: React.FormEvent) => {
     e?.preventDefault()
+    run(text)
+  }
+  const run = async (text: string) => {
     if (text.trim().length < 3 || busy) return
     setBusy(true)
     setError('')
     setResult(null)
+    window.dispatchEvent(new CustomEvent('nok', { detail: 'think' }))
     try {
       const res = await fetch('/api/ai/plan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, today }) })
       const data = await res.json().catch(() => ({}))
@@ -76,6 +95,7 @@ export default function AiPlanner({ open, today, onClose, onAddTile, onAddGoal }
       setError((err as Error).message)
     } finally {
       setBusy(false)
+      window.dispatchEvent(new CustomEvent('nok', { detail: 'idle' }))
     }
   }
 
@@ -92,6 +112,7 @@ export default function AiPlanner({ open, today, onClose, onAddTile, onAddGoal }
     setText('')
     reset()
     onClose()
+    window.dispatchEvent(new CustomEvent('nok', { detail: 'happy' }))
   }
 
   return (
@@ -101,7 +122,7 @@ export default function AiPlanner({ open, today, onClose, onAddTile, onAddGoal }
         <span className="grab" aria-hidden />
         <div className="ai-head">
           <h2 id="ai-title">
-            <span className="ai-spark" aria-hidden>✦</span> Plan with AI
+            <span className="ai-spark" aria-hidden>✦</span> Plan with NOK
           </h2>
           <button type="button" className="x" onClick={onClose} aria-label="Close">×</button>
         </div>
