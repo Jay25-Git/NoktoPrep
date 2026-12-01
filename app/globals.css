@@ -1077,7 +1077,7 @@ html[data-theme=dark] .lx h2,html[data-theme=dark] .lx h1{color:#f7f7f8}
 .lx h2{font-size:clamp(34px,3.6vw,56px);line-height:1.04}
 .lx-final h2{font-size:clamp(40px,4.6vw,72px)}
 .lx-lead{font-size:clamp(16px,1.2vw,18px)}
-.lx-hero{min-height:calc(100vh - 90px);grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(min-width:1081px){.lx-hero{min-height:calc(100vh - 90px);grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .lx-panel-top b{font-size:26px}
 .lx-strip-track span{font-size:clamp(20px,2vw,28px)}
 /* auth pages: compact */
@@ -1215,3 +1215,16 @@ html[data-theme=dark] .lx h2,html[data-theme=dark] .lx h1{color:#f7f7f8}
   .mtop{background:var(--bg)}
 }
 @media(max-width:700px){.mtabs{z-index:46}}
+
+/* landing on phones */
+@media(max-width:700px){
+  .lx-hero{padding-block:28px 60px;gap:44px}
+  .lx-hero h1{font-size:clamp(44px,13vw,60px)}
+  .lx-hero .eyebrow{letter-spacing:.2em!important}
+  .lx-actions{flex-direction:column}
+  .lx-actions .go,.lx-ghost{justify-content:center;width:100%}
+  .lx-nav{gap:12px;padding-block:12px}
+  .lx-cta{min-height:38px;padding:0 14px;font-size:14px}
+  .lx-show{padding-block:64px}
+  .lx-sec{padding-block:64px}
+}
