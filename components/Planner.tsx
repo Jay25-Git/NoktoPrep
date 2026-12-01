@@ -15,6 +15,8 @@ import Detail from './Detail'
 import Goals, { type NewGoal } from './Goals'
 import { icons } from './Icons'
 import ProfileSettings from './ProfileSettings'
+import AiPlanner from './AiPlanner'
+import type { PlanGoal, PlanTile } from '@/app/api/ai/plan/route'
 import ThemeToggle from './ThemeToggle'
 import PwaSetup from './PwaSetup'
 import Progress from './Progress'
@@ -53,6 +55,7 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
   const [notice, setNotice] = useState('')
   const [editingProfile, setEditingProfile] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [aiOpen, setAiOpen] = useState(false)
   const [coding, setCoding] = useState<CodingStats | null>(null)
   const [codingLoading, setCodingLoading] = useState(false)
   const [codingError, setCodingError] = useState('')
@@ -259,6 +262,33 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
     setBoard((b) => ({ ...b, goals: [...b.goals, data as Goal] }))
     return true
   }
+  // ---- AI planner: add what the user accepted from the preview ----
+  const addAiTile = async (t: PlanTile) => {
+    const row = await insertItem({
+      owner: userId,
+      title: t.title,
+      start_time: t.start,
+      end_time: t.end,
+      repeat_daily: t.when === 'repeat',
+      repeat_days: t.when === 'repeat' ? t.days : ALL_DAYS,
+      day: t.when === 'once' ? t.date : today,
+      color: t.color,
+      remind_minutes: t.remind,
+    })
+    return !!row
+  }
+  const addAiGoal = (g: PlanGoal) =>
+    addGoal({
+      title: g.title,
+      kind: 'tasks',
+      tasks: g.tasks.map((k) => ({ t: k.t, d: false, due: k.due })),
+      target: 1,
+      unit: '',
+      deadline: g.deadline,
+      owner: userId,
+      color: board.goals.length % 6,
+    })
+
   const updateGoal = (id: string, patch: Partial<Goal>) => {
     setBoard((b) => ({ ...b, goals: b.goals.map((g) => (g.id === id ? { ...g, ...patch } : g)) }))
     run(supabase.from('goals').update(patch).eq('id', id))
@@ -514,6 +544,10 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
                 maxLength={80}
               />
               <button>Add</button>
+              <button type="button" className="ai-btn" onClick={() => setAiOpen(true)} aria-label="Plan with AI">
+                <span aria-hidden>✦</span>
+                <span className="ai-btn-t">Plan with AI</span>
+              </button>
             </form>
           )}
 
@@ -610,6 +644,7 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
         </aside>
       </div>
       <div className={`scrim${showDetail ? ' on' : ''}`} onClick={() => setSel(null)} />
+      {today && <AiPlanner open={aiOpen} today={today} onClose={() => setAiOpen(false)} onAddTile={addAiTile} onAddGoal={addAiGoal} />}
       <nav className="mtabs" aria-label="Main">
         {tab('dash', 'Home')}
         {tab('today', 'Today', today ? dayItems(today).filter((i) => !isDone(i, today)).length : 0)}

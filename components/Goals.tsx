@@ -191,6 +191,23 @@ function TaskList({ goal, today, onChange }: { goal: Goal; today: string; onChan
   const [text, setText] = useState('')
   const [due, setDue] = useState('')
   const [showDone, setShowDone] = useState(false)
+  const [ai, setAi] = useState<{ busy: boolean; error: string; list: GoalTask[]; pick: boolean[] }>({ busy: false, error: '', list: [], pick: [] })
+  const suggest = async () => {
+    setAi({ busy: true, error: '', list: [], pick: [] })
+    try {
+      const res = await fetch('/api/ai/goal', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ title: goal.title, deadline: goal.deadline, today, existing: tasks.map((x) => x.t) }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Something went wrong. Try again.')
+      const list = (data.tasks as { t: string; due: string | null }[]).map((k) => ({ t: k.t, d: false, due: k.due }))
+      setAi({ busy: false, error: '', list, pick: list.map(() => true) })
+    } catch (e) {
+      setAi({ busy: false, error: (e as Error).message, list: [], pick: [] })
+    }
+  }
   const openTasks = tasks.map((t, i) => ({ t, i })).filter((x) => !x.t.d)
   const doneTasks = tasks.map((t, i) => ({ t, i })).filter((x) => x.t.d)
 
@@ -224,6 +241,40 @@ function TaskList({ goal, today, onChange }: { goal: Goal; today: string; onChan
           {showDone && <ul className="items">{doneTasks.map(row)}</ul>}
         </>
       )}
+      {ai.list.length > 0 ? (
+        <div className="ai-steps">
+          <p className="ai-steps-h"><span aria-hidden>✦</span> Suggested steps</p>
+          <ul>
+            {ai.list.map((k, i) => (
+              <li key={i} style={{ ['--i' as string]: i }}>
+                <label>
+                  <input type="checkbox" checked={ai.pick[i]} onChange={() => setAi((a) => ({ ...a, pick: a.pick.map((v, j) => (j === i ? !v : v)) }))} />
+                  <span>{k.t}{k.due && <small className="tdue">{dueLabel(k.due, today)?.text}</small>}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <div className="ai-steps-act">
+            <button type="button" className="ghost-btn" onClick={() => setAi({ busy: false, error: '', list: [], pick: [] })}>Cancel</button>
+            <button
+              type="button"
+              className="go"
+              disabled={!ai.pick.some(Boolean)}
+              onClick={() => {
+                onChange([...tasks, ...ai.list.filter((_, i) => ai.pick[i])])
+                setAi({ busy: false, error: '', list: [], pick: [] })
+              }}
+            >
+              Add {ai.pick.filter(Boolean).length} steps
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="ai-suggest" onClick={suggest} disabled={ai.busy}>
+          <span aria-hidden>✦</span> {ai.busy ? 'Thinking…' : tasks.length ? 'Suggest more steps' : 'Suggest steps with AI'}
+        </button>
+      )}
+      {ai.error && <p className="error">{ai.error}</p>}
       <form
         className="taskadd"
         onSubmit={(e) => {
