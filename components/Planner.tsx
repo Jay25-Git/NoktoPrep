@@ -52,6 +52,7 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [editingProfile, setEditingProfile] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   const [coding, setCoding] = useState<CodingStats | null>(null)
   const [codingLoading, setCodingLoading] = useState(false)
   const [codingError, setCodingError] = useState('')
@@ -393,11 +394,51 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
     </button>
   )
 
+  const go = (v: View) => {
+    setView(v)
+    setMoreOpen(false)
+    if (v === 'goals' || v === 'stats' || v === 'coding') setSel(null)
+    window.scrollTo({ top: 0 })
+  }
+  const MORE: View[] = ['tomorrow', 'week', 'day', 'stats']
+  const tab = (v: View | 'more', label: string, badge?: number) => {
+    const active = v === 'more' ? MORE.includes(view) || moreOpen : view === v && !moreOpen
+    return (
+      <button
+        type="button"
+        className="mtab"
+        aria-current={active ? 'page' : undefined}
+        onClick={() => (v === 'more' ? setMoreOpen((o) => !o) : go(v))}
+      >
+        <span className="mtab-ic">
+          {v === 'more' ? (
+            <svg viewBox="0 0 24 24" aria-hidden><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
+          ) : (
+            icons[v]
+          )}
+          {!!badge && <i className="mtab-n">{badge}</i>}
+        </span>
+        {label}
+      </button>
+    )
+  }
+
   const plannerView = view === 'today' || view === 'tomorrow' || view === 'week' || view === 'day'
 
   return (
     <>
       <div className={`app${showDetail ? ' with-detail' : ''}`}>
+        <header className="mtop">
+          <div className="brand">NoktoPrep<span className="dot" aria-hidden /></div>
+          <div className="mtop-r">
+            <ThemeToggle />
+            {me && (
+              <button type="button" className="mtop-me" onClick={() => setEditingProfile(true)} aria-label="Edit your profile">
+                <Avatar profile={me} size={34} />
+              </button>
+            )}
+          </div>
+        </header>
         <nav className="side">
           <div className="brand">NoktoPrep<span className="dot" aria-hidden /></div>
           {navButton('dash', 'Dashboard')}
@@ -569,6 +610,37 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
         </aside>
       </div>
       <div className={`scrim${showDetail ? ' on' : ''}`} onClick={() => setSel(null)} />
+      <nav className="mtabs" aria-label="Main">
+        {tab('dash', 'Home')}
+        {tab('today', 'Today', today ? dayItems(today).filter((i) => !isDone(i, today)).length : 0)}
+        {tab('goals', 'Goals')}
+        {tab('coding', 'Coding')}
+        {tab('more', 'More')}
+      </nav>
+      <div className={`mmore-scrim${moreOpen ? ' on' : ''}`} onClick={() => setMoreOpen(false)} />
+      <div className={`mmore${moreOpen ? ' on' : ''}`} role="dialog" aria-modal="true" aria-label="More" aria-hidden={!moreOpen}>
+        <span className="grab" aria-hidden />
+        <div className="mmore-grid">
+          {MORE.map((v) => (
+            <button key={v} type="button" className="mmore-btn" aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}>
+              {icons[v]}
+              <span>{TITLES[v]}</span>
+            </button>
+          ))}
+        </div>
+        <div className="mmore-list">
+          {me && (
+            <button type="button" className="mmore-row" onClick={() => { setMoreOpen(false); setEditingProfile(true) }}>
+              <Avatar profile={me} size={36} />
+              <span><b>{me.name}</b><small>Profile, reminders, calendar, account</small></span>
+            </button>
+          )}
+          <PwaSetup />
+          <form action="/auth/signout" method="post">
+            <button className="mmore-row signout-row">Sign out</button>
+          </form>
+        </div>
+      </div>
       {editingProfile && me && (
         <ProfileSettings profile={me} email={userEmail} onSave={saveProfile} onClose={() => setEditingProfile(false)} />
       )}
