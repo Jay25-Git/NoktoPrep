@@ -37,8 +37,11 @@ export default function Nok({ onClick, label = 'NOK, your planning buddy' }: { o
     let x = innerWidth - 90
     let y = innerHeight - 20 // ball bottom point
     let rot = 0
-    let mode: 'rest' | 'hop' | 'roll' = 'rest'
+    // crouch → hop (in the air) → land (squash) → bounce (tiny rebound) → rest
+    let mode: 'rest' | 'crouch' | 'hop' | 'land' | 'bounce' | 'roll' = 'rest'
     let hop = { sx: 0, sy: 0, t: 0, dur: 600, h: 60 }
+    let phaseUntil = 0
+    let stretch = 0 // -1 squash … +1 stretch, from vertical speed
     let roll = { from: 0, to: 0, t: 0, dur: 1000 }
     let restUntil = performance.now() + 2500
     let atHome = true
@@ -82,20 +85,25 @@ export default function Nok({ onClick, label = 'NOK, your planning buddy' }: { o
       return { x: left + f * width, y: r.top + 1, ok: visible(r) }
     }
 
-    const hopTo = (a: Anchor, f: number) => {
-      hop = { sx: x, sy: y, t: 0, dur: 0, h: 0 }
-      const p = pointOf(a, f)
-      const d = Math.hypot(p.x - x, p.y - y)
-      hop.dur = Math.min(1100, 380 + d * 0.9)
-      hop.h = Math.min(160, 40 + d * 0.25)
+    const hopTo = (a: Anchor, f: number, crouch = true) => {
       anchor = a
       fx = f
-      mode = 'hop'
+      startJump(crouch)
+    }
+    const startJump = (crouch: boolean) => {
+      const p = pointOf(anchor, fx)
+      const d = Math.hypot(p.x - x, p.y - y)
+      const up = Math.max(0, y - p.y) // extra height needed to get onto something higher
+      hop = { sx: x, sy: y, t: 0, dur: Math.min(820, 300 + Math.sqrt(d) * 16), h: Math.min(220, 34 + d * 0.22 + up * 0.9) }
+      if (crouch) {
+        mode = 'crouch'
+        phaseUntil = performance.now() + 130
+      } else mode = 'hop'
     }
     const rollTo = (f: number) => {
       const a = pointOf(anchor, fx)
       const b = pointOf(anchor, f)
-      roll = { from: fx, to: f, t: 0, dur: Math.max(500, Math.abs(b.x - a.x) * 9) }
+      roll = { from: fx, to: f, t: 0, dur: Math.max(520, Math.abs(b.x - a.x) * 11) }
       mode = 'roll'
     }
 
@@ -157,22 +165,52 @@ export default function Nok({ onClick, label = 'NOK, your planning buddy' }: { o
         if (h.el !== anchor.el || h.kind !== anchor.kind) hopTo(h, 0.5)
       }
       // our box scrolled away or was removed → go home
-      if (mode !== 'hop' && anchor.kind === 'el' && (!anchor.el?.isConnected || !pointOf(anchor, fx).ok) && !anchor.el?.classList.contains('ai-sheet')) {
+      if (mode === 'rest' && anchor.kind === 'el' && (!anchor.el?.isConnected || !pointOf(anchor, fx).ok) && !anchor.el?.classList.contains('ai-sheet')) {
         atHome = true
         hopTo(homeAnchor(), 0.5)
       }
 
-      if (mode === 'hop') {
+      stretch = 0
+      if (mode === 'crouch') {
+        // wind up: squash down before take-off
+        stretch = -1
+        if (now > phaseUntil) {
+          hop.sx = x
+          hop.sy = y
+          mode = 'hop'
+        }
+      } else if (mode === 'hop') {
         hop.t = Math.min(1, hop.t + dt / hop.dur)
         const t = hop.t
-        const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2
         const p = pointOf(anchor, fx)
-        x = hop.sx + (p.x - hop.sx) * e
-        y = hop.sy + (p.y - hop.sy) * e - hop.h * 4 * t * (1 - t)
+        // horizontal speed is constant, height is a gravity parabola → reads as a real jump, not a glide
+        x = hop.sx + (p.x - hop.sx) * t
+        y = hop.sy + (p.y - hop.sy) * t - hop.h * 4 * t * (1 - t)
+        const vy = Math.abs(1 - 2 * t) // fastest at take-off and landing, still at the top
+        stretch = Math.min(1, vy * 1.1)
+        if (t >= 1) {
+          mode = 'land'
+          phaseUntil = now + 130
+        }
+      } else if (mode === 'land') {
+        stretch = -1.25
+        const p = pointOf(anchor, fx)
+        x = p.x
+        y = p.y
+        if (now > phaseUntil) {
+          mode = 'bounce'
+          hop = { sx: x, sy: y, t: 0, dur: 210, h: 9 }
+        }
+      } else if (mode === 'bounce') {
+        hop.t = Math.min(1, hop.t + dt / hop.dur)
+        const t = hop.t
+        const p = pointOf(anchor, fx)
+        x = p.x
+        y = p.y - hop.h * 4 * t * (1 - t)
+        stretch = t > 0.85 ? -0.4 : 0.2
         if (t >= 1) {
           mode = 'rest'
-          squashUntil = now + 170
-          restUntil = now + 1800 + Math.random() * 3500
+          restUntil = now + 1600 + Math.random() * 3400
         }
       } else if (mode === 'roll') {
         roll.t = Math.min(1, roll.t + dt / roll.dur)
@@ -181,7 +219,10 @@ export default function Nok({ onClick, label = 'NOK, your planning buddy' }: { o
         fx = roll.from + (roll.to - roll.from) * e
         const p = pointOf(anchor, fx)
         x = p.x
-        y = p.y
+        // travel along a box in little bouncy hops
+        const phase = Math.abs(Math.sin((t * roll.dur) / 170))
+        y = p.y - phase * r * 0.55
+        stretch = phase < 0.18 ? -0.8 : phase > 0.8 ? 0 : 0.5
         if (t >= 1) {
           mode = 'rest'
           restUntil = now + 1500 + Math.random() * 3000
@@ -227,7 +268,10 @@ export default function Nok({ onClick, label = 'NOK, your planning buddy' }: { o
       }
 
       // render
-      const squash = now < squashUntil ? 'scale(1.18,0.82)' : now - scrollAt < 300 ? 'scale(0.94,1.06)' : 'scale(1,1)'
+      let k = stretch
+      if (k === 0 && now < squashUntil) k = -1
+      if (k === 0 && now - scrollAt < 300) k = 0.35
+      const squash = k < 0 ? `scale(${1 - k * 0.22},${1 + k * 0.22})` : `scale(${1 - k * 0.12},${1 + k * 0.16})`
       const moving = mode !== 'rest' && Math.abs(x - prevX) > 0.4
       W.classList.toggle('moving', moving)
       if (moving) W.classList.toggle('left', x < prevX)
@@ -238,7 +282,7 @@ export default function Nok({ onClick, label = 'NOK, your planning buddy' }: { o
       if (face.current) face.current.style.transform = `translate(${lx * r * 0.32}px, ${ly * r * 0.26}px)`
       if (face.current) face.current.style.setProperty('--px', `${lx * 3}px`), face.current.style.setProperty('--py', `${ly * 3}px`)
       if (shadow.current) {
-        const ground = mode === 'hop' ? pointOf(anchor, fx).y : y
+        const ground = mode === 'rest' || mode === 'crouch' ? y : pointOf(anchor, fx).y
         const lift = Math.max(0, ground - y)
         shadow.current.style.transform = `translate3d(0, ${lift}px, 0) scale(${Math.max(0.35, 1 - lift / 160)})`
         shadow.current.style.opacity = String(Math.max(0.15, 0.5 - lift / 300))
@@ -267,10 +311,10 @@ export default function Nok({ onClick, label = 'NOK, your planning buddy' }: { o
       if (d === 'think') setMood('think')
       else if (d === 'happy') {
         setMood('happy', 2600)
-        squashUntil = performance.now() + 170
         if (mode === 'rest') {
-          hop = { sx: x, sy: y, t: 0, dur: 520, h: 46 }
-          mode = 'hop'
+          hop = { sx: x, sy: y, t: 0, dur: 460, h: 48 }
+          mode = 'crouch'
+          phaseUntil = performance.now() + 120
         }
       } else setMood('idle')
       wake()
@@ -282,7 +326,7 @@ export default function Nok({ onClick, label = 'NOK, your planning buddy' }: { o
     const p = pointOf(anchor, 0.5)
     x = p.x
     y = p.y - 220
-    hopTo(anchor, 0.5) // drop in
+    hopTo(anchor, 0.5, false) // drop in
     raf = requestAnimationFrame(frame)
     addEventListener('pointermove', onMove, { passive: true })
     addEventListener('scroll', onScroll, { passive: true })

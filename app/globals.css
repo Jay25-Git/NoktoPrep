@@ -1425,3 +1425,4 @@ html[data-theme=dark] .nok-lines i{background:#e0284f}
 .nok .nok-lines i:nth-child(1){width:9px!important}.nok .nok-lines i:nth-child(2){width:13px!important}.nok .nok-lines i:nth-child(3){width:8px!important}
 .nok[data-mood=sleep]::after{animation:nokZ2 2.4s infinite!important}
 @keyframes nokZ2{0%{opacity:0;transform:translate(0,4px)}30%,70%{opacity:1}100%{opacity:0;transform:translate(6px,-10px)}}
+.nok-ball{transition:none!important}
