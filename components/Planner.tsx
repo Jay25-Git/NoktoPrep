@@ -273,7 +273,8 @@ export default function Planner({ userId, userEmail, initial }: { userId: string
       repeat_days: t.when === 'repeat' ? t.days : ALL_DAYS,
       day: t.when === 'once' ? t.date : today,
       color: t.color,
-      remind_minutes: t.remind,
+      // Only send the reminder column when there is one, so this works even before the reminders migration.
+      ...(t.remind !== null ? { remind_minutes: t.remind } : {}),
     })
     return !!row
   }
