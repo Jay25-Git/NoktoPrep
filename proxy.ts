@@ -53,6 +53,6 @@ export const config = {
   // Skipped: static files, the PWA files, the calendar feed (Google fetches it without logging in)
   // and the cron endpoint (protected by CRON_SECRET instead).
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|offline\\.html|icons/|api/calendar/feed/|api/cron/|api/health|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|offline\\.html|busy\\.html|icons/|api/calendar/feed/|api/cron/|api/health|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 }

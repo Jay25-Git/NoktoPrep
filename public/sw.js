@@ -1,7 +1,8 @@
 /* NoktoPrep service worker: install support, an offline page, and push notifications. */
-const CACHE = 'noktoprep-v2'
+const CACHE = 'noktoprep-v3'
 const OFFLINE = '/offline.html'
-const PRECACHE = [OFFLINE, '/icons/icon-192.png', '/icons/icon-512.png']
+const BUSY = '/busy.html'
+const PRECACHE = [OFFLINE, BUSY, '/icons/icon-192.png', '/icons/icon-512.png']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()))
@@ -24,7 +25,7 @@ self.addEventListener('fetch', (event) => {
   const dev = self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1'
   if (dev) return
   if (req.mode === 'navigate') {
-    event.respondWith(fetch(req).catch(() => caches.match(OFFLINE)))
+    event.respondWith(navigate(req))
     return
   }
   if ((url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/'))) {
@@ -43,6 +44,24 @@ self.addEventListener('fetch', (event) => {
     )
   }
 })
+
+// Pages: network first. If the host answers with a server error (cold start, timeout, deploy switching over),
+// wait a moment and retry once; if it still fails, show our own "waking up" page that retries by itself,
+// instead of the hosting provider's error page. No connection at all → offline page.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+async function navigate(req) {
+  try {
+    let res = await fetch(req)
+    if (res.status >= 500) {
+      await sleep(1200)
+      res = await fetch(req)
+    }
+    if (res.status >= 500) return (await caches.match(BUSY)) || res
+    return res
+  } catch {
+    return (await caches.match(OFFLINE)) || Response.error()
+  }
+}
 
 self.addEventListener('push', (event) => {
   let data = {}

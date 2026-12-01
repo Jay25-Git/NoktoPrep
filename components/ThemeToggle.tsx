@@ -6,7 +6,7 @@ type Theme = 'light' | 'dark'
 const KEY = 'np-theme'
 
 /** Runs before the page paints (inlined in layout.tsx) so there's no flash of the wrong theme. */
-export const themeBootScript = `try{var t=localStorage.getItem('${KEY}');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}`
+export const themeBootScript = `try{var t=localStorage.getItem('${KEY}');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;sessionStorage.removeItem('np-busy')}catch(e){document.documentElement.dataset.theme='light'}`
 
 export default function ThemeToggle({ className = '' }: { className?: string }) {
   const [theme, setTheme] = useState<Theme | null>(null)
