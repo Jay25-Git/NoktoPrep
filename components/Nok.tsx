@@ -228,6 +228,9 @@ export default function Nok({ onClick, label = 'NOK, your planning buddy' }: { o
 
       // render
       const squash = now < squashUntil ? 'scale(1.18,0.82)' : now - scrollAt < 300 ? 'scale(0.94,1.06)' : 'scale(1,1)'
+      const moving = mode !== 'rest' && Math.abs(x - prevX) > 0.4
+      W.classList.toggle('moving', moving)
+      if (moving) W.classList.toggle('left', x < prevX)
       W.style.transform = `translate3d(${x - r}px, ${y - 2 * r}px, 0)`
       W.style.setProperty('--r', `${r}px`)
       B.style.transform = squash
@@ -297,6 +300,8 @@ export default function Nok({ onClick, label = 'NOK, your planning buddy' }: { o
   return (
     <div ref={wrap} className="nok" data-mood="idle" aria-hidden={!onClick}>
       <span ref={shadow} className="nok-shadow" />
+      <span className="nok-lines" aria-hidden><i /><i /><i /></span>
+      <span className="nok-think" aria-hidden><i /><i /><i /></span>
       <button
         ref={ball}
         type="button"
@@ -315,7 +320,6 @@ export default function Nok({ onClick, label = 'NOK, your planning buddy' }: { o
           <i className="nok-mouth" />
         </span>
         <span className="nok-shine" />
-        <span className="nok-think"><i /><i /><i /></span>
       </button>
     </div>
   )

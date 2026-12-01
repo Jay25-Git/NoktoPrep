@@ -1378,3 +1378,50 @@ html[data-theme=dark] .nok-shadow{background:radial-gradient(closest-side,rgba(2
 .nok-think i{background:#7d0a1e}
 html[data-theme=dark] .nok-think i{background:#c4234a}
 html[data-theme=dark] .nok-shadow{background:radial-gradient(closest-side,rgba(125,10,30,.45),transparent)}
+
+/* NOK v3: soft blob, matching the character sheet */
+.nok-ball{border-radius:50% 50% 47% 47% / 56% 56% 44% 44%!important;overflow:visible!important;animation:nokBlob 4.5s ease-in-out infinite}
+@keyframes nokBlob{0%,100%{border-radius:50% 50% 47% 47% / 56% 56% 44% 44%}33%{border-radius:53% 47% 49% 45% / 54% 58% 42% 46%}66%{border-radius:47% 53% 45% 49% / 58% 54% 46% 42%}}
+.nok-shadow{left:4%!important;right:4%!important;bottom:calc(var(--r)*-0.16)!important;height:calc(var(--r)*0.3)!important;background:rgba(0,0,0,.28)!important;opacity:.6;border-radius:50%}
+html[data-theme=dark] .nok-shadow{background:rgba(125,10,30,.55)!important}
+.nok-face{width:calc(var(--r)*1.04)!important;height:calc(var(--r)*0.66)!important;margin:calc(var(--r)*-0.52) 0 0 calc(var(--r)*-0.52)!important;align-items:center!important}
+.nok-eye{width:calc(var(--r)*0.42)!important;height:calc(var(--r)*0.6)!important;box-shadow:none!important}
+.nok-eye::after{width:54%!important;height:50%!important;margin:-25% 0 0 -27%!important;background:#1a0610!important}
+.nok-eye::before{left:46%!important;top:30%!important;width:20%!important;height:15%!important;z-index:2}
+.nok.blink .nok-eye{height:3px!important;margin-top:0}
+.nok[data-mood=sleep] .nok-eye{height:3px!important;margin-top:0!important;border-radius:3px!important;width:calc(var(--r)*0.5)!important}
+.nok[data-mood=sleep] .nok-eye:first-child{transform:rotate(-6deg)}.nok[data-mood=sleep] .nok-eye:nth-child(2){transform:rotate(-4deg)}
+.nok[data-mood=sleep]::after{content:"z";right:-12px!important;top:-16px!important;color:#7d0a1e!important;font:900 15px/1 system-ui!important}
+html[data-theme=dark] .nok[data-mood=sleep]::after{color:#e0284f!important}
+.nok[data-mood=happy] .nok-eye{height:calc(var(--r)*0.26)!important;border-width:2.5px!important;margin-top:0!important}
+.nok[data-mood=happy] .nok-mouth{bottom:calc(var(--r)*-0.22)!important;width:calc(var(--r)*0.24)!important;height:calc(var(--r)*0.12)!important;border-width:2px!important}
+/* thinking dots grow towards the top-right */
+.nok .nok-think{position:absolute;left:calc(var(--r)*1.7);top:calc(var(--r)*-0.7);display:none;align-items:flex-end;gap:3px}
+.nok[data-mood=think] .nok-think{display:flex}
+.nok .nok-think i{border-radius:50%;background:#7d0a1e!important;animation:nokDot 1s infinite}
+.nok .nok-think i:nth-child(1){width:4px;height:4px}.nok .nok-think i:nth-child(2){width:6px;height:6px;margin-bottom:4px}.nok .nok-think i:nth-child(3){width:9px;height:9px;margin-bottom:9px}
+html[data-theme=dark] .nok .nok-think i{background:#e0284f!important}
+/* speed lines while rolling */
+.nok-lines{position:absolute;top:22%;right:calc(100% + 2px);display:none;flex-direction:column;gap:4px}
+.nok-lines i{display:block;height:2.5px;border-radius:2px;background:#7d0a1e;opacity:.75}
+.nok-lines i:nth-child(1){width:9px;margin-left:5px}.nok-lines i:nth-child(2){width:12px}.nok-lines i:nth-child(3){width:8px;margin-left:6px}
+html[data-theme=dark] .nok-lines i{background:#e0284f}
+.nok.moving .nok-lines{display:flex}
+.nok.moving.left .nok-lines{right:auto;left:calc(100% + 2px);align-items:flex-end}
+.nok.moving.left .nok-lines i{margin-left:0}
+@media(prefers-reduced-motion:reduce){.nok-ball{animation:none}}
+/* NOK v3.1: rounder body, bigger lower eyes, fixed dots/lines */
+.nok-ball{border-radius:50% 50% 48% 48% / 52% 52% 48% 48%!important}
+@keyframes nokBlob{0%,100%{border-radius:50% 50% 48% 48% / 52% 52% 48% 48%}33%{border-radius:52% 48% 49% 47% / 51% 53% 47% 49%}66%{border-radius:48% 52% 47% 49% / 53% 51% 49% 47%}}
+.nok-face{width:calc(var(--r)*1.2)!important;height:calc(var(--r)*0.7)!important;margin:calc(var(--r)*-0.45) 0 0 calc(var(--r)*-0.6)!important}
+.nok-eye{width:calc(var(--r)*0.5)!important;height:calc(var(--r)*0.7)!important}
+.nok-eye::after{width:56%!important;height:52%!important;margin:-26% 0 0 -28%!important}
+.nok-eye::before{left:48%!important;top:30%!important;width:22%!important;height:16%!important}
+.nok .nok-think i,.nok .nok-lines i{display:block!important;flex:none!important;font-style:normal}
+.nok .nok-think i:nth-child(1){width:4px!important;height:4px!important}
+.nok .nok-think i:nth-child(2){width:6px!important;height:6px!important}
+.nok .nok-think i:nth-child(3){width:9px!important;height:9px!important}
+.nok .nok-lines i{height:2.5px!important}
+.nok .nok-lines i:nth-child(1){width:9px!important}.nok .nok-lines i:nth-child(2){width:13px!important}.nok .nok-lines i:nth-child(3){width:8px!important}
+.nok[data-mood=sleep]::after{animation:nokZ2 2.4s infinite!important}
+@keyframes nokZ2{0%{opacity:0;transform:translate(0,4px)}30%,70%{opacity:1}100%{opacity:0;transform:translate(6px,-10px)}}
