@@ -4,6 +4,16 @@ import { supabaseEnv } from '@/lib/supabase/env'
 
 // Keeps the Supabase session fresh and sends signed-out visitors to /login.
 export async function proxy(request: NextRequest) {
+  // Safety net: if Supabase sends a sign-in code to the home page (it falls back to the Site URL when the
+  // requested return address isn't in its Redirect URLs list), finish the sign-in instead of showing the landing page.
+  const sp = request.nextUrl.searchParams
+  if (request.nextUrl.pathname === '/' && (sp.has('code') || sp.has('error_description'))) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/auth/callback'
+    if (!sp.has('next')) url.searchParams.set('next', '/')
+    return NextResponse.redirect(url)
+  }
+
   let response = NextResponse.next({ request })
 
   const supabase = createServerClient(
