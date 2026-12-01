@@ -1372,3 +1372,9 @@ html[data-theme=dark] .nok-ball{box-shadow:inset -4px -6px 10px rgba(0,0,0,.45),
 .nok-think i{background:#e60000}
 html[data-theme=dark] .nok-ball{box-shadow:inset -3px -5px 8px rgba(0,0,0,.3),inset 2px 3px 6px rgba(255,255,255,.12),0 0 16px rgba(230,0,0,.25)!important}
 html[data-theme=dark] .nok-shadow{background:radial-gradient(closest-side,rgba(230,0,0,.3),transparent)}
+/* NOK: plain Nokto burgundy, no texture */
+.nok-ball,html[data-theme=dark] .nok-ball{background:#7d0a1e!important;box-shadow:none!important}
+.nok-skin,.nok-shine{display:none!important}
+.nok-think i{background:#7d0a1e}
+html[data-theme=dark] .nok-think i{background:#c4234a}
+html[data-theme=dark] .nok-shadow{background:radial-gradient(closest-side,rgba(125,10,30,.45),transparent)}
