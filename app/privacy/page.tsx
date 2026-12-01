@@ -18,7 +18,9 @@ export default function Privacy() {
       <p>Only you. Every table is protected so each account can read and change only its own data. Your profile photo is stored at a long random link. Your calendar feed link is private; anyone you share it with can see your tiles, and you can make a new one in Edit profile.</p>
       <h2>Services we use</h2>
       <ul>
-        <li><b>Supabase</b> (database, sign-in and file storage) and <b>Netlify</b> (hosting).</li>
+        <li><b>Supabase</b> (database, sign-in and file storage) and <b>Vercel</b> (hosting).</li>
+        <li><b>Vercel Web Analytics</b>, which counts page views and visitors without cookies and without identifying you personally.</li>
+        <li><b>Anthropic</b> (Claude), only when you use “Plan with NOK” or “Suggest steps”: the text you type, your tile names and times, or the goal name and its steps are sent to generate suggestions. Anthropic doesn’t use API data to train its models.</li>
         <li><b>Sentry</b> (error reports, if enabled), which receives technical details about crashes, not your tiles or goals.</li>
         <li><b>Google</b>, only if you choose Google sign-in or add a Google Calendar link.</li>
         <li>Your browser’s push service (Google, Apple or Mozilla), only if you turn on notifications.</li>

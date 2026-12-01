@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Anton, Inter } from 'next/font/google'
 import './globals.css'
 import { themeBootScript } from '@/components/ThemeToggle'
+import { Analytics } from '@vercel/analytics/next'
 
 const font = Inter({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font' })
 const display = Anton({ subsets: ['latin'], weight: '400', variable: '--display' })
@@ -30,7 +31,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Static script (no user data): applies the saved light/dark theme before first paint. */}
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Analytics />
+      </body>
     </html>
   )
 }
